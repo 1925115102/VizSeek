@@ -1,0 +1,188 @@
+<deployment-project plugin="plugin.ezdeploy" plugin-version="1.0">
+  <configuration file="Z:\Jingwen\vis_tool_project\VizSeek.prj" location="Z:\Jingwen\vis_tool_project" name="VizSeek" target="target.ezdeploy.standalone" target-name="Application Compiler">
+    <param.appname>VizSeek</param.appname>
+    <param.icon>${PROJECT_ROOT}\VizSeek_resources\icon.ico</param.icon>
+    <param.icons>
+      <file>${PROJECT_ROOT}\VizSeek_resources\icon_48.png</file>
+      <file>${PROJECT_ROOT}\VizSeek_resources\icon_32.png</file>
+      <file>${PROJECT_ROOT}\VizSeek_resources\icon_24.png</file>
+      <file>${PROJECT_ROOT}\VizSeek_resources\icon_16.png</file>
+    </param.icons>
+    <param.version>1.2</param.version>
+    <param.authnamewatermark>Jingwen Pang</param.authnamewatermark>
+    <param.email>jingwen.pang@austin.utexas.edu</param.email>
+    <param.company>University of Texas at Austin</param.company>
+    <param.summary>This visualization program is designed for viewing data in Multiwork.</param.summary>
+    <param.description>Before installation, ensure that MATLAB is installed on your PC and that the MultiWork drive is correctly mounted. If you encounter any issues, please contact the author.</param.description>
+    <param.screenshot>${PROJECT_ROOT}\images\icon_2.png</param.screenshot>
+    <param.guid />
+    <param.installpath.string>\University of Texas at Austin\VizSeek\</param.installpath.string>
+    <param.installpath.combo>option.installpath.programfiles</param.installpath.combo>
+    <param.logo />
+    <param.install.notes />
+    <param.target.install.notes />
+    <param.intermediate>${PROJECT_ROOT}\VizSeek\for_testing</param.intermediate>
+    <param.files.only>${PROJECT_ROOT}\VizSeek\for_redistribution_files_only</param.files.only>
+    <param.output>${PROJECT_ROOT}\VizSeek\for_redistribution</param.output>
+    <param.logdir>${PROJECT_ROOT}\VizSeek</param.logdir>
+    <param.enable.clean.build>false</param.enable.clean.build>
+    <param.user.defined.mcr.options />
+    <param.target.type>subtarget.standalone</param.target.type>
+    <param.support.packages />
+    <param.web.mcr>true</param.web.mcr>
+    <param.package.mcr>false</param.package.mcr>
+    <param.no.mcr>false</param.no.mcr>
+    <param.web.mcr.name>MyAppInstaller_web</param.web.mcr.name>
+    <param.package.mcr.name>MyAppInstaller_mcr</param.package.mcr.name>
+    <param.no.mcr.name>MyAppInstaller_app</param.no.mcr.name>
+    <param.windows.command.prompt>true</param.windows.command.prompt>
+    <param.create.log>false</param.create.log>
+    <param.log.file />
+    <param.native.matlab>false</param.native.matlab>
+    <param.checkbox>false</param.checkbox>
+    <param.example />
+    <param.help.text>Syntax 
+	  -? 
+	 
+ Input Arguments 
+	 -?  print help on how to use the application 
+	 input arguments 
+ Description 
+ 	 Before installation, ensure that MATLAB is installed on your PC and that the MultiWork drive is correctly mounted. If you encounter any issues, please contact the author.</param.help.text>
+    <unset>
+      <param.guid />
+      <param.installpath.string />
+      <param.installpath.combo />
+      <param.logo />
+      <param.install.notes />
+      <param.target.install.notes />
+      <param.intermediate />
+      <param.files.only />
+      <param.output />
+      <param.logdir />
+      <param.enable.clean.build />
+      <param.user.defined.mcr.options />
+      <param.target.type />
+      <param.support.packages />
+      <param.web.mcr />
+      <param.package.mcr />
+      <param.no.mcr />
+      <param.web.mcr.name />
+      <param.package.mcr.name />
+      <param.no.mcr.name />
+      <param.windows.command.prompt />
+      <param.create.log />
+      <param.log.file />
+      <param.native.matlab />
+      <param.checkbox />
+      <param.example />
+    </unset>
+    <fileset.main>
+      <file>${PROJECT_ROOT}\vis_tool.mlapp</file>
+    </fileset.main>
+    <fileset.resources />
+    <fileset.package />
+    <fileset.depfun>
+      <file>${MATLAB_ROOT}\toolbox\local\userpath.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\cIDs.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_data_type.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_experiment_dir.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_info_file_path.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_multidir_root.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_num_obj.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_object_label.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_subject_dir.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_subject_info.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_survey_dir.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_timing.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_trial_times.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_trials.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_variable.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_variable_by_subject.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_variable_by_trial.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_variable_by_trial_cat.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\get_variable_path.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\has_variable.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\load_survey.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\read_subject_table.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\sub2exp.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-access\supporting_files\func_filter.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-analysis\manip\cevent\event_extract_ranges.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-analysis\manip\cont\cont2cevent.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-analysis\manip\cont\cont_extract_ranges.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-analysis\manip\cstream\cstream2cevent.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-analysis\manip\event\event2cevent.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-analysis\manip\event\get_event_in_scope.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-analysis\manip\extract_ranges.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-analysis\manip\frame_num2time.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-analysis\manip\time2frame_num.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-vis\supporting_functions\distinguishable_colors.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-vis\supporting_functions\get_age_at_exp.m</file>
+      <file>Z:\CORE\repository_new\multi-lib\data-vis\supporting_functions\set_colors.m</file>
+      <file>${PROJECT_ROOT}\images\arrow.png</file>
+      <file>${PROJECT_ROOT}\images\arrow_range.png</file>
+    </fileset.depfun>
+    <build-deliverables>
+      <file location="${PROJECT_ROOT}\VizSeek\for_testing" name="readme.txt" optional="true">Z:\Jingwen\vis_tool_project\VizSeek\for_testing\readme.txt</file>
+      <file location="${PROJECT_ROOT}\VizSeek\for_testing" name="VizSeek.exe" optional="false">Z:\Jingwen\vis_tool_project\VizSeek\for_testing\VizSeek.exe</file>
+      <file location="${PROJECT_ROOT}\VizSeek\for_testing" name="splash.png" optional="false">Z:\Jingwen\vis_tool_project\VizSeek\for_testing\splash.png</file>
+    </build-deliverables>
+    <workflow />
+    <matlab>
+      <root>C:\Program Files\MATLAB\R2023a</root>
+      <toolboxes>
+        <toolbox name="matlabcoder" />
+        <toolbox name="embeddedcoder" />
+        <toolbox name="gpucoder" />
+        <toolbox name="fixedpoint" />
+        <toolbox name="matlabhdlcoder" />
+        <toolbox name="neuralnetwork" />
+      </toolboxes>
+      <toolbox>
+        <matlabcoder>
+          <enabled>true</enabled>
+        </matlabcoder>
+      </toolbox>
+      <toolbox>
+        <embeddedcoder>
+          <enabled>true</enabled>
+        </embeddedcoder>
+      </toolbox>
+      <toolbox>
+        <gpucoder>
+          <enabled>true</enabled>
+        </gpucoder>
+      </toolbox>
+      <toolbox>
+        <fixedpoint>
+          <enabled>true</enabled>
+        </fixedpoint>
+      </toolbox>
+      <toolbox>
+        <matlabhdlcoder>
+          <enabled>true</enabled>
+        </matlabhdlcoder>
+      </toolbox>
+      <toolbox>
+        <neuralnetwork>
+          <enabled>true</enabled>
+        </neuralnetwork>
+      </toolbox>
+    </matlab>
+    <platform>
+      <unix>false</unix>
+      <mac>false</mac>
+      <windows>true</windows>
+      <win2k>false</win2k>
+      <winxp>false</winxp>
+      <vista>false</vista>
+      <linux>false</linux>
+      <solaris>false</solaris>
+      <osver>10.0</osver>
+      <os32>false</os32>
+      <os64>true</os64>
+      <arch>win64</arch>
+      <matlab>true</matlab>
+    </platform>
+  </configuration>
+</deployment-project>
