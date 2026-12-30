@@ -1,0 +1,25 @@
+
+ans =
+
+    'isolated test startup'
+
+24.2.0.3361896 (R2024b) Update 10
+absolute
+trial
+event
+relative
+previous
+next
+pair
+gap
+transition
+run
+key
+category
+temporal
+registry
+14 modes direct comparison, links, restore, branch and duplicate refusal PASS
+A PASS: already looking excluded, latency 0.4, rate 0.5, alternative 0.3 s branch
+B PASS: protected trial and subject, gaps 0.5/1 vs 2, AA empty, ties and negative gaps
+C PASS: completion [2 1.5 NaN], explicit confirmed zero, unknown coverage and limit failure
+TEMPORAL PASS

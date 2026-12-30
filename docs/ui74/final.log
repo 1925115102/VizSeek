@@ -1,0 +1,68 @@
+
+ans =
+
+    'isolated test startup'
+
+正在运行 testAnalysisSession
+.......
+已完成 testAnalysisSession
+__________
+
+正在运行 testCoreReview
+.........
+已完成 testCoreReview
+__________
+
+正在运行 testGroups
+.......... .
+已完成 testGroups
+__________
+
+正在运行 testInfrastructure
+..........
+已完成 testInfrastructure
+__________
+
+正在运行 testInspection
+......Million exact full audit 0.182 s
+.
+已完成 testInspection
+__________
+
+正在运行 testMatch
+.......... .........
+已完成 testMatch
+__________
+
+正在运行 testOperators
+..........
+已完成 testOperators
+__________
+
+正在运行 testSequence
+.......... ....
+已完成 testSequence
+__________
+
+正在运行 testSlice
+.......... ...
+已完成 testSlice
+__________
+
+正在运行 testSummaryInspection
+...
+已完成 testSummaryInspection
+__________
+
+正在运行 testTemporalInspection
+...
+已完成 testTemporalInspection
+__________
+
+   106
+
+A/C PASS: five operators, records, read-only navigation and branch revision
+B PASS: failure detail, Redo, original draft and corrected request
+Full audit   ·   1000000 rows   ·   0.128 s   ·   No sampling or edits
+E PASS: exact audit and paged inspection through 1 million rows
+INSPECTION PASS

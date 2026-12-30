@@ -1,0 +1,131 @@
+
+ans =
+
+    'isolated test startup'
+
+24.2.0.3361896 (R2024b) Update 10
+A PASS: ChildEye, provenance, grouping transitions, sequential navigation and branch
+B PASS: 1/4 = 0.25 vs (0+1)/2 = 0.50
+16 statistical methods PASS: direct engine comparison and restoration
+Missing policies, failure atomicity, empty, invalid weights and zero denominator PASS
+7.3B PASS
+benchmarkWorkbench.m
+launchDataWorkbench.m
+AnalysisSession.m
+DataAdapter.m
+OperationEngine.m
+VariableWorkspace.m
+analysisPage.m
+describeError.m
+editorPreview.m
+operatorRegistry.m
+parameterEditor.m
+statPolicy.m
+summaryEditor.m
+fieldsRequired.m
+matchCandidates.m
+matchColumn.m
+matchConditions.m
+matchRows.m
+matchSelect.m
+partitionRows.m
+predicate.m
+readColumn.m
+runOperator.m
+sequenceOrder.m
+sequenceRows.m
+sliceRows.m
+summarizeRows.m
+transform.m
+vectorValue.m
+windowTable.m
+testAnalysisSession.m
+testCoreReview.m
+testGroups.m
+testInfrastructure.m
+testMatch.m
+testOperators.m
+testSequence.m
+testSlice.m
+testSummaryInspection.m
+verifyEditors.m
+verifyReversibleWorkspace.m
+verifySummaries.m
+verifyWorkbenchShell.m
+正在运行 testAnalysisSession
+.......
+已完成 testAnalysisSession
+__________
+
+正在运行 testCoreReview
+.........
+已完成 testCoreReview
+__________
+
+正在运行 testGroups
+.......... .
+已完成 testGroups
+__________
+
+正在运行 testInfrastructure
+..........
+已完成 testInfrastructure
+__________
+
+正在运行 testMatch
+.......... .........
+已完成 testMatch
+__________
+
+正在运行 testOperators
+..........
+已完成 testOperators
+__________
+
+正在运行 testSequence
+.......... ....
+已完成 testSequence
+__________
+
+正在运行 testSlice
+.......... ...
+已完成 testSlice
+__________
+
+正在运行 testSummaryInspection
+...
+已完成 testSummaryInspection
+__________
+
+    Name    Passed    Failed    Incomplete    Duration    Details
+    ____    ______    ______    __________    ________    _______
+
+
+    96
+
+Navigation, 8 operators and 34 modes passed
+Demo previews, search, page navigation passed
+Resize, exportapp and independent close passed
+Branches, revision, failure, role inspection, protected deletion and navigation passed
+Empty and million-row UI checks passed
+include
+exclude
+reorder
+where
+add
+subtract
+multiply
+divide
+ratio
+duration
+abs
+log
+sqrt
+constant
+ifelse
+map
+bin
+17 registry modes passed direct comparison and revision
+UI workflow and data integrity passed
+Units and failure atomicity passed
+ALL PASS

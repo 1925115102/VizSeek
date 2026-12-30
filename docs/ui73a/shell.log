@@ -1,0 +1,10 @@
+
+ans =
+
+    'isolated test startup'
+
+24.2.0.3361896 (R2024b) Update 10
+Navigation, 8 operators and 34 modes passed
+Demo previews, search, page navigation passed
+Resize, exportapp and independent close passed
+Shell PASS
