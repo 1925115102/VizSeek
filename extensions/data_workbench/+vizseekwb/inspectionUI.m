@@ -171,6 +171,10 @@ api = struct('open',@openStep,'time',@saveTime,'refresh',@enter);
         if ~isempty(current.Inputs), input.Value = 1; end
         enableInput();
         btnRevise.Enable = current.Revise; btnMetrics.Enable = 'on'; inspectOut.Enable = current.Output;
+        if ~isempty(current.Parents) && current.Inputs(1)
+            a = vizseekwb.categoryAliases(w,w.get(current.Parents(1)));
+            if ~isempty(a), summary.Value = [string(summary.Value(:));a(:,2)+" · technical field "+a(:,1)]; end
+        end
         metrics.Value = current.Metrics;
         kind.Items = cellstr(current.Views); kind.Enable = ~isempty(current.Views);
         if ~isempty(current.Views), kind.Value = kind.Items{1}; end
@@ -256,7 +260,13 @@ api = struct('open',@openStep,'time',@saveTime,'refresh',@enter);
         else, j = 3; t = w.get(source.Value).Variable.Data;
         end
         n = height(t); rows = (p-1)*50+1:min(p*50,n);
-        auditTables{j} = showTable(auditTables{j},t(rows,:));
+        chunk = t(rows,:);
+        aliases = vizseekwb.categoryAliases(w,w.get(source.Value));
+        if j==2 && ismember('Column',chunk.Properties.VariableNames)
+            chunk.Column = vizseekwb.fieldLabels(chunk.Column,aliases);
+        end
+        auditTables{j} = showTable(auditTables{j},chunk);
+        if j==3, auditTables{j}.ColumnName = cellstr(vizseekwb.fieldLabels(chunk.Properties.VariableNames,aliases)); end
         if j==1, auditTables{j}.ColumnWidth = {246,'auto',205}; end
         auditRanges{j}.Text = rangeText(p,n); back{j}.Enable = p>1; forward{j}.Enable = p*50<n;
     end
@@ -293,4 +303,6 @@ end
 function txt = rangeText(page,n)
 txt = sprintf('%d – %d / %d',min(n,(page-1)*50+1),min(page*50,n),n);
 end
+
+
 

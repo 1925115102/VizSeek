@@ -23,7 +23,7 @@ keys = ["SubjectID","TrialID","Code"];
 engine.execute('Group','by','Valid',struct('Keys',keys,'Missing','error'),'Grouped');
 show('Analysis'); assert(sum(g('Analysis').Data.Records)==12); capture('group');
 push('Undo'); push('Redo'); push('Revise');
-assert(isequal(string(g('Selected').Items),keys) && strcmp(g('Missing').Value,'error'));
+assert(isequal(string(g('Selected').ItemsData),keys) && strcmp(g('Missing').Value,'error'));
 edit('Input1','Grouped'); show('Table'); op('Aggregate');
 args = {struct('Name','N','Method','countRows')};
 for m = ["sum","mean","countValid"]
@@ -145,7 +145,9 @@ disp('Missing policies, failure atomicity, empty, invalid weights and zero denom
     function capture(name)
         drawnow; pause(.6);
         if g('PreviewTabs').SelectedTab.Title=="Analysis"
-            t = g('Analysis'); assert(isequal(string(t.ColumnName(:)),string(t.Data.Properties.VariableNames(:))));
+            t = g('Analysis'); labels = string(t.Data.Properties.VariableNames(:));
+            labels(labels=="Code") = "CategoryID";
+            assert(isequal(string(t.ColumnName(:)),labels));
         end
         exportapp(f,fullfile(folder,[name '.png']));
     end
@@ -154,3 +156,5 @@ end
 function dispose(f)
 if isvalid(f), delete(f); end
 end
+
+

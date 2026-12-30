@@ -61,7 +61,23 @@ reset = @start;
             n = 0; t = table(); msg = "Trace unavailable · "+string(err.message);
         end
         context.Value = msg; context.Tooltip = msg;
-        links.Data = t;
+        links.ColumnName = 'auto'; links.Data = t;
+        headers = string(t.Properties.VariableNames);
+        if ismember('Code',headers)
+            sources = unique(t.Source(~ismissing(t.Source)));
+            types = strings(size(sources));
+            for j=1:numel(sources)
+                src = sources(j);
+                if w.has(src) && w.get(src).Original, types(j) = w.get(src).Variable.Type; end
+            end
+            types(types=="") = [];
+            if ~isempty(types) && all(ismember(types,["cevent","cstream"]))
+                headers(headers=="Code") = "CategoryID";
+            elseif any(ismember(types,["cevent","cstream"]))
+                headers(headers=="Code") = "CategoryID / table Code";
+            end
+        end
+        links.ColumnName = cellstr(headers);
         range.Text = sprintf('%d–%d / %d',min(n,50*(page-1)+1),min(n,50*page),n);
         prev.Enable = page>1; next.Enable = n>page*50;
     end
@@ -84,4 +100,6 @@ reset = @start;
         state = stack{end}; stack(end) = []; loadRow(state{:});
     end
 end
+
+
 

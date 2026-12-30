@@ -1,4 +1,5 @@
-function read = parameterEditor(host,spec,schema,changed,prior)
+function read = parameterEditor(host,spec,schema,changed,prior,aliases)
+if nargin<6, aliases = []; end
 % Keep only editable values and schema. No workspace, engine or row data.
 cols = schema.Properties.VariableNames;
 numeric = cols(cellfun(@(k)isnumeric(schema.(k)) || islogical(schema.(k)),cols));
@@ -111,7 +112,18 @@ end
         uibutton(r,'Text',label,'Tag',tag,'FontSize',12,'ButtonPushedFcn',@(~,~)fn());
     end
     function choice(r,tag,options,v,fn)
-        uidropdown(r,'Tag',tag,'Items',options,'Value',v,'ValueChangedFcn',@(s,~)fn(s.Value));
+        labels = options;
+        if strcmp(tag,'Comparison')
+            words = struct('eq','= Equal to','ne','≠ Not equal to','gt','> Greater than',...
+                'ge','≥ Greater than or equal to','lt','< Less than','le','≤ Less than or equal to',...
+                'in','In list','range','Between','ismissing','Is missing');
+            labels = cellfun(@(k)words.(k),options,'UniformOutput',false);
+        elseif strcmp(tag,'Logic')
+            labels = {'AND','OR'};
+        elseif ismember(tag,{'Column','RuleColumn','Left','Right','Then','Else'})
+            labels = cellstr(vizseekwb.fieldLabels(options,aliases));
+        end
+        uidropdown(r,'Tag',tag,'Items',labels,'ItemsData',options,'Value',v,'ValueChangedFcn',@(s,~)fn(s.Value));
     end
     function field(r,tag,v,fn)
         if isnumeric(v)
@@ -157,12 +169,22 @@ end
         r = row({'1x','1x'});
         caption(r,'Available'); caption(r,['To ' mode]);
         r = row({'1x','1x'},100);
-        a = uilistbox(r,'Items',setdiff(cols,cellstr(p.Columns),'stable'),'Tag','Available');
-        b = uilistbox(r,'Items',cellstr(p.Columns),'Tag','Selected');
+        a = uilistbox(r,'Items',{},'Tag','Available');
+        b = uilistbox(r,'Items',{},'Tag','Selected');
+        sync();
         r = row({'1x','1x','1x','1x'});
         button(r,'Add','Add →',@()move(2)); button(r,'Remove','← Drop',@()move(0));
         button(r,'Up','Up',@()move(-1)); button(r,'Down','Down',@()move(1));
         caption(row({'1x'}),'Visible columns only · identity stays protected');
+        function sync()
+            picked = cellstr(p.Columns);
+            setList(b,picked); setList(a,setdiff(cols,picked,'stable'));
+        end
+        function setList(h,values)
+            h.ItemsData = []; h.Items = cellstr(vizseekwb.fieldLabels(values,aliases));
+            h.ItemsData = values;
+            if ~isempty(values), h.Value = values{1}; end
+        end
         function move(step)
             v = b.Value;
             i = [];
@@ -176,7 +198,7 @@ end
             else
                 return
             end
-            b.Items = cellstr(p.Columns); a.Items = setdiff(cols,b.Items,'stable');
+            sync();
             if ~isempty(v), b.Value = v; end
             changed();
         end
@@ -219,11 +241,11 @@ end
                 button(r,'Append','+ Child',@append);
             end
         else
-            r = row({'1x',108});
+            r = row({'1x'});
             choice(r,'RuleColumn',usable,c.Column,@switchCol);
             ops = setdiff(allowed,["and","or","not"],'stable');
             if isstring(schema.(c.Column)), ops = intersect(ops,["eq","ne","in","ismissing"],'stable'); end
-            choice(r,'Comparison',cellstr(ops),c.Op,@compare);
+            choice(row({'1x'}),'Comparison',cellstr(ops),c.Op,@compare);
             switch c.Op
                 case 'ismissing'
                     caption(row({'1x'}),'Matches missing values');
@@ -232,8 +254,9 @@ end
                     field(r,'Low',c.Value(1),@(v)bound(1,v));
                     field(r,'High',c.Value(2),@(v)bound(2,v));
                     r = row({'1x','1x'});
+                    edge = {'lower','upper'};
                     for j=1:2
-                        uicheckbox(r,'Tag',sprintf('Inclusive%d',j),'Text','Inclusive',...
+                        uicheckbox(r,'Tag',sprintf('Inclusive%d',j),'Text',sprintf('Include %s',edge{j}),...
                             'Value',c.Inclusive(j),'ValueChangedFcn',@(s,~)include(j,s.Value));
                     end
                 case 'in'
@@ -248,18 +271,21 @@ end
         button(r,'Not','NOT',@()wrap('not')); button(r,'DropRule','Remove',@drop);
         function visit(x,path,label)
             paths{end+1} = path;
-            labels{end+1} = [label '   ' char(x.Op)];
+            labels{end+1} = char("Rule "+label+": "+vizseekwb.ruleText(x,aliases));
             if isfield(x,'Args')
                 for i=1:numel(x.Args), visit(x.Args{i},[path i],sprintf('%s.%d',label,i)); end
-            else
-                labels{end} = [labels{end} '   ' char(x.Column)];
+
             end
         end
         function go(v)
             focus = paths{strcmp(labels,v)}; draw();
         end
         function saveNode()
-            p.Condition = insertNode(p.Condition,focus,c); changed();
+            p.Condition = insertNode(p.Condition,focus,c);
+            paths = {}; labels = {}; visit(p.Condition,[],'1');
+            menu = findall(host,'Tag','Rule');
+            menu.ItemsData = []; menu.Items = labels; menu.Value = labels{idx};
+            changed();
         end
         function replace(x)
             p.Condition = insertNode(p.Condition,focus,x); update();
@@ -391,3 +417,5 @@ if ~text
     assert(isreal(v) && all(isfinite(v)),'Enter a finite number in every cell.');
 end
 end
+
+

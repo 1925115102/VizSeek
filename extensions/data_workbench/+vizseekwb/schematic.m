@@ -1,4 +1,5 @@
-function schematic(ax,op,mode,p)
+function schematic(ax,op,mode,p,scope,aliases)
+if nargin<5, scope = "Known identities protected"; aliases = []; end
 % Synthetic teaching examples. No data or workspace access.
 cla(ax); ax.XLim = [-1 12]; ax.YLim = [0 5]; ax.YTick = []; ax.XTick = 0:10;
 ax.XGrid = 'on'; ax.Toolbar.Visible = 'off';
@@ -23,14 +24,35 @@ if strcmp(op,'Slice')
         case 'offsetWithin', b = [1 7]; msg = msg+"   ·   L < y ≤ H";
     end
 elseif strcmp(op,'Sequence')
-    a = [1 3]; b = [5 8]; labelA = 'Current'; labelB = 'Next';
-    msg = "Adjacent order example · positions, not durations";
-    if strcmp(mode,'gap')
-        msg = "Next "+string(p.Difference(2))+" − current "+string(p.Difference(1));
-        bar([3 5],1,'Offset to onset example',3);
+    ax.XTick = []; ax.XGrid = 'off'; xlabel(ax,'Illustrative positions in one ordered sequence');
+    offset = 1; if isfield(p,'Offset'), offset = p.Offset; end
+    labelA = 'Current'; labelB = 'Next'; a = [0 2]; b = [4 6];
+    switch mode
+        case 'previous'
+            labelA = 'Earlier'; labelB = 'Current'; msg = "Look back "+offset+" step(s)";
+        case 'next'
+            msg = "Look ahead "+offset+" step(s)";
+        case 'pair'
+            msg = "Adjacent pair → one record";
+        case 'gap'
+            msg = "Next "+p.Difference(2)+" − current "+p.Difference(1);
+            if isequal(string(p.Difference(:)),["OffsetSec";"OnsetSec"])
+                bar([2 4],1,'Gap',3);
+            end
+        case 'transition'
+            labelA = 'From A'; labelB = 'To B'; msg = "Change A → B";
+            if isfield(p,'ExcludeSelf') && p.ExcludeSelf, msg = msg+" · skip A → A"; end
+        case 'run'
+            labelA = 'A · 1 of 2'; labelB = 'A · 2 of 2'; msg = "Equal consecutive values → one run";
+            if isfield(p,'MaxGap'), msg = msg+" if gap ≤ "+p.MaxGap+" s"; end
     end
-    if strcmp(mode,'previous'), labelA = 'Previous'; labelB = 'Current'; end
-    extra = "Order: "+string(p.Order)+" · ties use input row";
+    bar(a,3.6,labelA,1); bar(b,2.3,labelB,2);
+    xline(ax,7.5,'--'); bar([9 11],3.6,'New sequence',3);
+    text(ax,9.8,2.4,'No link across','HorizontalAlignment','center');
+    text(ax,9.8,2,'a boundary','HorizontalAlignment','center');
+    if isfield(p,'Partition'), scope = scope+newline+"Also separate by "+strjoin(vizseekwb.fieldLabels(p.Partition,aliases),", "); end
+    title(ax,["SCHEMATIC · synthetic only";msg;splitlines(scope)],'Interpreter','none','FontSize',11);
+    return
 elseif isfield(p,'Time')
     switch p.Time.Relation
         case 'overlap', msg = "a < y and b > x";
@@ -60,3 +82,5 @@ title(ax,["SCHEMATIC   /   synthetic example only";string(mode)+" · "+msg;extra
         text(ax,mean(x),y+.35,label,'HorizontalAlignment','center','FontWeight','bold');
     end
 end
+
+

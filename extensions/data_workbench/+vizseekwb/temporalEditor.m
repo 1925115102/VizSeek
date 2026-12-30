@@ -20,6 +20,7 @@ if strcmp(op,'Match')
 end
 if ~isempty(prior), p = prior; end
 invalid = "";
+advanced = isfield(p,'SingleScope') || (strcmp(op,'Sequence') && contains(L.Scope,"verify absent"));
 draw();
 read = @serialize;
 if ~isempty(prior)
@@ -48,7 +49,7 @@ end
         if nargin<2, h = 27; end
         n = numel(host.Children)+1; host.RowHeight{n} = h;
         r = uigridlayout(host,[1 numel(widths)],'ColumnWidth',widths,...
-            'Padding',[0 0 0 0],'ColumnSpacing',4,'BackgroundColor',[1 1 1]);
+            'Padding',[0 0 21 0],'ColumnSpacing',4,'BackgroundColor',[1 1 1]);
         r.Layout.Row = n;
     end
     function titleLine(txt)
@@ -95,6 +96,8 @@ end
                 else
                     clearKey('Time.Reference'); clearKey('Time.Offsets');
                 end
+            case 'Offset'
+                refreshSuggestion(); changed(); return
             case 'Order'
                 if strcmp(v,'columns'), p.OrderBy = string(first(left)); else, clearKey('OrderBy'); end
             case 'Selection'
@@ -131,7 +134,10 @@ end
     end
     function on = optional(k,initial)
         on = ~isempty(fetch(k,[]));
-        uicheckbox(row({'1x'},23),'Tag',['Use' k],'Text',['Include ' k],...
+        txt = ['Include ' k];
+        if strcmp(k,'Partition'), txt = 'Also separate by selected columns'; end
+        if strcmp(k,'MaxGap'), txt = 'Break runs after a time gap'; end
+        uicheckbox(row({'1x'},23),'Tag',['Use' k],'Text',txt,...
             'Value',on,'ValueChangedFcn',@(s,~)enable(k,s.Value,initial));
     end
     function choice(k,base,list)
@@ -142,15 +148,34 @@ end
         end
         v = fetch(k,base);
         if isempty(list), hint("No column for "+string(k)); return; end
-        r = row({111,'1x'}); uilabel(r,'Text',k,'FontSize',12);
-        uidropdown(r,'Tag',k,'Items',list,'Value',v,'ValueChangedFcn',@(s,~)setValue(k,s.Value));
+        labels = list; caption = k;
+        if strcmp(k,'Order')
+            labels = {'Input row order','Event onset time','Event offset time','Sample time','Other columns'};
+            caption = 'Order by';
+        elseif ismember(k,{'Category','Category.Left','Category.Right','OrderBy'})
+            a = L.Aliases;
+            if ismember(k,{'Category.Right','OrderBy'}), a = R.Aliases; end
+            labels = cellstr(vizseekwb.fieldLabels(list,a));
+        elseif strcmp(k,'Missing')
+            caption = 'Missing values';
+            labels = {'Include','Break adjacency','Reject input'};
+        end
+        r = row({101,'1x'}); uilabel(r,'Text',caption,'FontSize',12);
+        uidropdown(r,'Tag',k,'Items',labels,'ItemsData',list,'Value',v,'ValueChangedFcn',@(s,~)setValue(k,s.Value));
     end
     function field(k,base)
         v = fetch(k,base);
         if islogical(v)
-            uicheckbox(row({'1x'}),'Text',k,'Tag',k,'Value',v,'ValueChangedFcn',@(s,~)setValue(k,s.Value));
+            caption = k;
+            if strcmp(k,'SingleScope'), caption = 'I confirm one scope for absent IDs'; end
+            if strcmp(k,'ExcludeSelf'), caption = 'Exclude unchanged categories'; end
+            uicheckbox(row({'1x'}),'Text',caption,'Tag',k,'Value',v,'ValueChangedFcn',@(s,~)setValue(k,s.Value));
         else
-            r = row({104,'1x'}); uilabel(r,'Text',k);
+            caption = k;
+            if strcmp(k,'Offset'), caption = 'Steps away'; end
+            if strcmp(k,'Name'), caption = 'New column'; end
+            if strcmp(k,'MaxGap'), caption = 'Max gap (s)'; end
+            r = row({104,'1x'}); uilabel(r,'Text',caption);
             type = 'text'; if isnumeric(v), type = 'numeric'; end
             uieditfield(r,type,'Tag',k,'Value',v,'ValueChangedFcn',@(s,~)setValue(k,s.Value));
         end
@@ -164,6 +189,18 @@ end
         matrix(k,num2cell(fetch(k,[])),{'Start (s)','End (s)'},{'numeric','numeric'},'numeric');
     end
     function matrix(k,values,labels,formats,type)
+        maps = cell(size(formats));
+        for col=1:numel(formats)
+            if ~iscell(formats{col}), continue; end
+            a = L.Aliases;
+            if (strcmp(k,'Keys') && col==2) || strcmp(k,'Time.Right'), a = R.Aliases; end
+            maps{col} = a;
+            formats{col} = cellstr(vizseekwb.fieldLabels(formats{col},a));
+            values(:,col) = cellstr(vizseekwb.fieldLabels(values(:,col),a));
+        end
+        if strcmp(k,'Columns'), labels = {'Retrieve field'}; end
+        if strcmp(k,'Names'), labels = {'New column name'}; end
+        if strcmp(k,'Partition'), labels = {'Additional boundary'}; end
         t = uitable(row({'1x'},min(126,40+25*size(values,1))),'Tag',k,'Data',values,'ColumnName',labels,...
             'ColumnFormat',formats,'ColumnEditable',true(1,numel(labels)),'RowName',[],...
             'CellEditCallback',@(~,~)commit());
@@ -179,6 +216,10 @@ end
         function commit()
             try
                 a = t.Data;
+                for j=1:numel(maps)
+                    m = maps{j};
+                    if ~isempty(m), a(:,j) = cellstr(vizseekwb.fieldLabels(a(:,j),m(:,[2 1]))); end
+                end
                 switch type
                     case 'numeric', v = cell2mat(a);
                     case 'list', v = reshape(string(a),1,[]);
@@ -189,6 +230,7 @@ end
                     otherwise, v = string(a);
                 end
                 put(k,v); invalid = "";
+                if strcmp(k,'Columns') || strcmp(k,'Difference'), refreshSuggestion(); end
             catch err
                 invalid = string(err.message);
             end
@@ -212,7 +254,7 @@ end
     function draw()
         delete(host.Children); host.RowHeight = {1}; host.RowSpacing = 4;
         host.Padding = [1 2 16 2]; host.Scrollable = 'on';
-        hint(L.Label);
+        if ~strcmp(op,'Sequence'), hint(L.Label); end
         if spec.InputCount==2, hint(R.Label); end
         if strcmp(mode,'registry')
             hint('One row per Slice request, including empty windows.'); return
@@ -247,25 +289,76 @@ end
             field('SharedScope',false);
             hint('Confirm shared identity only if justified. One coverage pair per request. NaN pair = unknown.');
         else
+            titleLine('How should events be ordered?');
             choice('Order','input');
             if strcmp(p.Order,'columns'), vector('OrderBy',left); end
-            if optional('Partition',string(first(left))), vector('Partition',left); end
-            field('SingleScope',false);
-            hint('Protected identities remain partitions. Ties use input position. Missing order values sort last. Stored rows stay unchanged.');
+            titleLine('Keep sequences separate by');
+            if strlength(L.Scope)<42
+                uilabel(row({'1x'},21),'Text',L.Scope,'Tooltip',L.Scope,'FontSize',12);
+            else
+                hint(L.Scope);
+            end
+            if optional('Partition',string(first(left)))
+                vector('Partition',left);
+                hint('Each distinct key starts a separate sequence. A category key links only events in that category.');
+            end
+            if contains(L.Scope,"verify absent")
+                hint('Verify missing IDs before proceeding. A single scope declaration cannot override known boundaries.');
+            end
             switch mode
                 case {'previous','next','pair'}
-                    titleLine('Referenced columns · one name per column');
-                    vector('Columns',left); vector('Names','char');
+                    direction = 'next'; if strcmp(mode,'previous'), direction = 'previous'; end
+                    titleLine(['Retrieve from the ' direction ' event']);
                     if ~strcmp(mode,'pair'), field('Offset',1); end
+                    suggestButton();
+                    vector('Columns',left);
+                    titleLine('Name each new column');
+                    vector('Names','char');
                 case 'gap'
-                    field('Name','Gap'); titleLine('Difference · next minus current');
+                    titleLine('Which times should be compared?');
+                    field('Name','Gap'); suggestButton(); titleLine('Next time minus current time');
                     matrix('Difference',cellstr(p.Difference),{'Current','Next'},{left,left},'strings');
                 otherwise
+                    if strcmp(mode,'run'), titleLine('Which values define a run?');
+                    else, titleLine('Which category defines the transition?'); end
                     choice('Category','',left); choice('Missing','break');
                     if strcmp(mode,'transition'), field('ExcludeSelf',false);
                     elseif optional('MaxGap',0), field('MaxGap',0); end
             end
+            uicheckbox(row({'1x'}),'Tag','Advanced','Text','Advanced settings · identity',...
+                'Value',advanced,'ValueChangedFcn',@(src,~)toggle(src.Value));
+            if advanced
+                field('SingleScope',false);
+                hint('Only confirm if each missing identity has one scope. Known IDs stay protected. Ties follow input order. Missing sort values come last.');
+            end
         end
+    end
+    function toggle(v)
+        advanced = v; redraw();
+    end
+    function names = suggested()
+        if strcmp(mode,'gap')
+            names = "DifferenceSec";
+            if isequal(string(p.Difference(:)),["OffsetSec";"OnsetSec"]), names = "GapSec"; end
+        else
+            prefix = "Next"; if strcmp(mode,'previous'), prefix = "Previous"; end
+            if isfield(p,'Offset') && p.Offset>1, prefix = prefix+string(p.Offset); end
+            names = prefix+vizseekwb.fieldLabels(reshape(string(p.Columns),1,[]),L.Aliases);
+        end
+        names = matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(names),string(left),namelengthmax);
+    end
+    function suggestButton()
+        btn(row({'1x'}),'SuggestNames','Use suggested names',@applyNames); refreshSuggestion();
+    end
+    function refreshSuggestion()
+        h = findall(host,'Tag','SuggestNames');
+        if isempty(h), return; end
+        h.Text = "Use name: "+strjoin(suggested(),", "); h.Tooltip = "Replace draft names · "+h.Text;
+    end
+    function applyNames()
+        values = suggested();
+        if strcmp(mode,'gap'), p.Name = char(values); else, p.Names = values; end
+        redraw();
     end
     function matchForm()
         titleLine('01   Identity and keys');
@@ -279,7 +372,7 @@ end
         if strcmp(mode,'category') || optional('Category',category())
             choice('Category.Left','',left); choice('Category.Right','',right);
             choice('Category.Rule','same'); choice('Category.Missing','exclude');
-            hint('Confirm code domains. Target labels both target and other. Mapped requires explicit pairs.');
+            hint('Check category definitions on both sides. Target labels target and other. Mapped requires explicit pairs.');
             if optional('Category.Map',defaultMap())
                 m = p.Category.Map;
                 matrix('Category.Map',[asCells(m.Left) asCells(m.Right)],{'Left value','Right value'},...
@@ -324,6 +417,14 @@ end
             if isfield(q,'Columns')
                 assert(numel(string(q.Columns))==numel(string(q.Names)),'One name per referenced column.');
             end
+            names = strings(1,0);
+            if isfield(q,'Names'), names = string(q.Names); end
+            if isfield(q,'Name'), names = string(q.Name); end
+            if ~isempty(names)
+                assert(all(arrayfun(@isvarname,names)) && numel(unique(names))==numel(names) && ...
+                    ~any(ismember(names,[string(left),"SequenceID","SequencePosition"])),...
+                    'Use unique, unused output column names.');
+            end
             if isfield(q,'Offset'), validateattributes(q.Offset,{'double'},{'integer','positive'}); end
             if isfield(q,'MaxGap'), validateattributes(q.MaxGap,{'double'},{'finite','nonnegative'}); end
         elseif strcmp(op,'Match')
@@ -344,5 +445,7 @@ end
         end
     end
 end
+
+
 
 

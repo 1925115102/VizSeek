@@ -12,10 +12,26 @@ elseif ismember('TimeSec',cols)
     s.Times = "TimeSec"; kind = "point";
 end
 s.HasSlice = isfield(m,'Workbench') && isfield(m.Workbench,'Slice');
-ids = intersect({'SubjectID','TrialID','WindowID'},[cols fieldnames(m)']);
+ids = intersect({'SubjectID','TrialID','WindowID'},cols);
+for key = {'SubjectID','TrialID','WindowID'}
+    if isfield(m,key{1}) && ~isempty(m.(key{1})), ids = union(ids,key); end
+end
 if isfield(m,'Workbench')
     ids = union(ids,intersect({'SubjectID','TrialID','WindowID'},fieldnames(m.Workbench.Context)'));
 end
+s.EntryName = entry.Name; s.Aliases = [];
+if s.HasSlice
+    ids = union(ids,{'WindowID'});
+    for key = {'SubjectID','TrialID'}
+        if ~isempty(m.Workbench.Slice.Registry.(key{1})), ids = union(ids,key); end
+    end
+end
+s.Scope = "Protected: "+strjoin(string(ids),", ");
+if isempty(ids), s.Scope = "No known identity fields"; end
+absent = setdiff({'SubjectID','TrialID'},ids);
+if ~isempty(absent), s.Scope = s.Scope+" · verify absent "+strjoin(string(absent),", "); end
 s.Label = string(entry.Name)+" · "+v.Type+" · "+kind+" · "+height(v.Data)+" rows"+newline+"Identity: "+strjoin(string(ids),", ");
 s.Label = splitlines(s.Label);
 end
+
+

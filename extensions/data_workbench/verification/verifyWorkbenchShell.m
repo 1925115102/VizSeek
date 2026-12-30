@@ -20,7 +20,7 @@ items = vizseekwb.operatorRegistry();
 assert(isequal(string(op.Items(:)),[items.Name]'));
 for item = items
     op.Value = char(item.Name); op.ValueChangedFcn(op,[]);
-    assert(isequal(string(mode.Items(:)),[item.Modes.Name]'));
+    assert(isequal(string(mode.ItemsData(:)),[item.Modes.Name]'));
     for spec = item.Modes
         mode.Value = char(spec.Name); mode.ValueChangedFcn(mode,[]);
         assert(strcmp(findTag('Input2').Visible,'on')==(spec.InputCount==2));
@@ -108,6 +108,8 @@ end
 function dispose(f)
 if isvalid(f), delete(f); end
 end
+
+
 
 
 

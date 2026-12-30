@@ -51,7 +51,9 @@ end
     function drop(key,items,v,fn)
         r = row({92,'1x'});
         uilabel(r,'Text',key,'FontSize',12);
-        uidropdown(r,'Tag',key,'Items',items,'Value',v,'ValueChangedFcn',@(s,~)fn(s.Value));
+        labels = items;
+        if ismember(key,{'Column','Weight'}), labels = cellstr(vizseekwb.fieldLabels(items,ctx.Aliases)); end
+        uidropdown(r,'Tag',key,'Items',labels,'ItemsData',items,'Value',v,'ValueChangedFcn',@(s,~)fn(s.Value));
     end
     function draw()
         delete(host.Children);
@@ -98,8 +100,9 @@ end
                 return
             end
             r = row({'1x','1x'},88);
-            available = uilistbox(r,'Items',setdiff(cols,cellstr(p.Keys),'stable'),'Tag','Available');
-            picked = uilistbox(r,'Items',cellstr(p.Keys),'Tag','Selected');
+            other = setdiff(cols,cellstr(p.Keys),'stable');
+            available = uilistbox(r,'Items',cellstr(vizseekwb.fieldLabels(other,ctx.Aliases)),'ItemsData',other,'Tag','Available');
+            picked = uilistbox(r,'Items',cellstr(vizseekwb.fieldLabels(p.Keys,ctx.Aliases)),'ItemsData',cellstr(p.Keys),'Tag','Selected');
             r = row({'1x','1x'});
             btn(r,'Add','Add key →',@()move(available.Value,true));
             btn(r,'Remove','← Drop key',@()move(picked.Value,false));
@@ -205,3 +208,5 @@ end
 function tf = compatible(x)
 tf = ismatrix(x) && size(x,2)==1 && (isstring(x) || iscategorical(x) || islogical(x) || (isnumeric(x) && isreal(x)));
 end
+
+

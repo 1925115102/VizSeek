@@ -98,8 +98,17 @@ try
     context = label(cg,'',12,teal,false);
     views = uitabgroup(cg,'Tag','PreviewTabs');
     tableTab = uitab(views,'Title','Table');
-    tg = grid(tableTab,{'1x'},{'1x'},0,0);
+    tg = grid(tableTab,{0,0,'1x'},{'1x'},0,0);
+    strip = grid(tg,{'1x'},{'1x',82,82},0,4);
+    viewKind = uidropdown(strip,'Tag','GroupView','Items',{'Original Order','Grouped View','Group Summary'},...
+        'ValueChangedFcn',@(~,~)groupStart());
+    groupLabel = label(strip,'Group ID',12,muted,false);
+    groupID = uispinner(strip,'Tag','GroupNumber','Limits',[0 Inf],'Value',1,...
+        'RoundFractionalValues','on','ValueChangedFcn',@(~,~)groupStart());
+    groupNote = label(tg,'',12,teal,false);
+    groupPage = 1; groupTotal = 0; aliases = []; scopeText = "";
     data = makeTable(tg,'Preview');
+    groupTable = [];
     meta = inspector('Metadata');
     diag = inspector('Diagnostics');
     tracePanel = uitab(views,'Title','Provenance');
@@ -144,8 +153,13 @@ try
     output = uieditfield(rg,'text','Value','demo_result','Tag','Output','ValueChangedFcn',@(~,~)command());
     executeBtn = uibutton(rg,'Text','Execute','Enable','off','Tag','Execute','FontWeight','bold', ...
         'BackgroundColor',teal,'FontColor',paper,'ButtonPushedFcn',@(~,~)executeNow());
-    label(rg,'Command preview',12,muted,true);
-    preview = uitextarea(rg,'Editable','off','FontName','Consolas','FontSize',11,'Tag','Command');
+    tabsInfo = uitabgroup(rg,'Tag','ResultTabs');
+    tabsInfo.Layout.Row = [14 15];
+    whyTab = uitab(tabsInfo,'Title','Expected Result');
+    technicalTab = uitab(tabsInfo,'Title','Command Preview');
+    expected = uitextarea(grid(whyTab,{'1x'},{'1x'},0,0),'Tag','Expected','Editable','off',...
+        'BackgroundColor',[.94 .98 .97],'FontSize',12);
+    preview = uitextarea(grid(technicalTab,{'1x'},{'1x'},0,0),'Editable','off','FontName','Consolas','FontSize',11,'Tag','Command');
     bottom = card(body,2,[1 3]);
     bg = grid(bottom,{22,'1x'},{'1x',274},10,6);
     bar = grid(bg,{'1x'},{'1x',113,165},0,4);
@@ -269,7 +283,17 @@ end
         heading.Text = selected;
         sub.Text = sprintf('%s    /    %s    /    %d rows    /    %d columns', ...
             origin(row.Original),row.Type,row.Rows,width(entry.Variable.Data));
+        aliases = vizseekwb.categoryAliases(w,entry);
         ctx = analysisContext(entry);
+        hasGroup = ~isempty(ctx.Keys);
+        strip.Visible = hasGroup; groupNote.Visible = hasGroup;
+        tg.RowHeight = {32*hasGroup,24*hasGroup,'1x'};
+        viewKind.Value = 'Original Order'; groupPage = 1;
+        if hasGroup
+            gg = entry.Variable.Metadata.Workbench.Group;
+            groupID.Limits = [0 Inf]; groupID.Value = min(1,gg.Count);
+            groupID.Limits = [double(gg.ExcludedRows==0 && gg.Count>0) max(1,gg.Count)];
+        end
         context.Text = ctx.Status+"   ·   "+identitySummary(entry.Variable);
         context.Tooltip = context.Text;
         inspectPage = 1; memberRow.Value = 0;
@@ -439,6 +463,9 @@ end
         end
         refresh('Succeeded',sprintf('%s\n%d input rows   /   %d output rows\nStep %d saved. Undo keeps the result.', ...
             entry.Name,h.InputRows,h.OutputRows,report.SequenceNumber));
+        if strcmp(report.Request.Mode,'by')
+            viewKind.Value = 'Group Summary'; groupStart();
+        end
         if isfield(h,'Condition')
             d = h.Condition;
             note.Value = [string(entry.Name);sprintf('True %d   /   False %d   /   Unknown %d',d.TrueRows,d.FalseRows,d.UnknownRows)];
@@ -465,7 +492,13 @@ end
         inspectPage = page; showView();
     end
 
+    function groupStart()
+        groupPage = 1; showView();
+    end
     function turnPage(delta)
+        if views.SelectedTab==tableTab && ~strcmp(viewKind.Value,'Original Order')
+            groupPage = max(1,min(ceil(groupTotal/50),groupPage+delta)); showView(); return
+        end
         if views.SelectedTab==analysis
             inspect(max(1,min(ceil(inspectTotal/50),inspectPage+delta)));
             return
@@ -501,6 +534,9 @@ end
                 else
                     [t,lines,inspectTotal] = vizseekwb.analysisPage(entry,h,metric.Value,memberRow.Value,inspectPage);
                 end
+                if isfield(v.Metadata,'Workbench') && isfield(v.Metadata.Workbench,'Group')
+                    ctx = analysisContext(entry); lines(1) = ctx.Status;
+                end
                 overview.Value = lines;
                 % R2024b can keep rendered headers after a schema change.
                 if ~isequal(string(summary.ColumnName(:)),string(t.Properties.VariableNames(:)))
@@ -510,21 +546,42 @@ end
                     summary.ColumnName = t.Properties.VariableNames;
                 end
                 summary.Data = t;
+                summary.ColumnName = cellstr(vizseekwb.fieldLabels(t.Properties.VariableNames,aliases));
                 range.Text = sprintf('%d–%d / %d',min(inspectTotal,(inspectPage-1)*50+1),min(inspectPage*50,inspectTotal),inspectTotal);
                 if inspectPage>1, prev.Enable = 'on'; startBtn.Enable = 'on'; end
                 if inspectPage*50<inspectTotal, next.Enable = 'on'; endBtn.Enable = 'on'; end
             case 'Table'
+                if ~isempty(groupTable) && isvalid(groupTable), delete(groupTable); end
+                inspecting = ~strcmp(viewKind.Value,'Original Order');
+                data.Visible = ~inspecting;
+                groupID.Visible = strcmp(viewKind.Value,'Grouped View'); groupLabel.Visible = groupID.Visible;
+                groupNote.Text = 'Stored order · grouping does not move rows'; groupNote.Tooltip = groupNote.Text;
+                if inspecting
+                    [chunk,groupTotal,txt] = vizseekwb.groupPage(entry,viewKind.Value,groupID.Value,groupPage,aliases);
+                    groupTable = makeTable(tg,'GroupRecords');
+                    groupTable.Layout.Row = 3; groupTable.Layout.Column = 1;
+                    groupTable.ColumnName = cellstr(vizseekwb.fieldLabels(chunk.Properties.VariableNames,aliases));
+                    groupTable.Data = chunk;
+                    groupNote.Text = txt; groupNote.Tooltip = txt; sizes.Enable = 'off';
+                    range.Text = sprintf('%d–%d / %d',min(groupTotal,(groupPage-1)*50+1),min(groupPage*50,groupTotal),groupTotal);
+                    prev.Enable = groupPage>1; startBtn.Enable = prev.Enable;
+                    next.Enable = groupPage*50<groupTotal; endBtn.Enable = next.Enable;
+                    return
+                end
                 [chunk,total] = session.preview();
                 lo = (session.Page-1)*session.PageSize+1;
                 hi = min(session.Page*session.PageSize,total);
 
+                data.ColumnName = 'auto';
                 data.Data = chunk;
+                data.ColumnName = cellstr(vizseekwb.fieldLabels(chunk.Properties.VariableNames,aliases));
                 range.Text = sprintf('%d–%d / %d',min(lo,total),hi,total);
                 if lo>1, prev.Enable = 'on'; startBtn.Enable = 'on'; end
                 if hi<total, next.Enable = 'on'; endBtn.Enable = 'on'; end
             case 'Metadata'
                 meta.Data = [{'Name',char(selected);'Workspace ID',entry.ID;'Type',v.Type; ...
                     'Rows',total;'Columns',width(v.Data)};brief(v.Metadata)];
+                if ~isempty(aliases), meta.Data = [meta.Data;cellstr(aliases)]; end
             case 'Diagnostics'
                 rows = brief(v.Diagnostics);
                 if ~entry.Original
@@ -535,6 +592,7 @@ end
                         if isfield(h,'Condition'), rows = [brief(h.Condition);rows]; end
                     end
                 end
+                if ~isempty(aliases), rows = [rows;cellstr(aliases)]; end
                 diag.Data = rows;
             case 'Provenance'
                 rows = {'Origin',origin(entry.Original);'Workspace ID',entry.ID};
@@ -545,7 +603,9 @@ end
                 end
                 if ~entry.Original && strcmp(entry.Provenance.Operator,'Filter')
                     c = entry.Provenance.Parameters.Condition;
-                    rows = [{'Condition',char(vizseekwb.editorPreview(c))};rows];
+                    if isempty(aliases), phrase = vizseekwb.editorPreview(c); else, phrase = vizseekwb.ruleText(c,aliases); end
+                    if ~contains(string(phrase),'CategoryID'), phrase = vizseekwb.editorPreview(c); end
+                    rows = [{'Condition',char(phrase)};rows];
                 end
                 prov.Data = rows;
                 trace(entry);
@@ -554,8 +614,16 @@ end
 
     function changeOp()
         item = catalog([catalog.Name]==string(op.Value));
-        mode.Items = cellstr([item.Modes.Name]);
-        mode.Value = mode.Items{1};
+        ids = cellstr([item.Modes.Name]);
+        mode.ItemsData = []; mode.Items = ids;
+        if strcmp(op.Value,'Group')
+            mode.Items = {'Group by columns','Remove grouping'};
+        elseif strcmp(op.Value,'Filter')
+            mode.Items = {'Keep matching rows'};
+        elseif strcmp(op.Value,'Sequence')
+            mode.Items = {'Previous event','Next event','Adjacent event pairs','Time gap between events','Category transitions','Consecutive runs'};
+        end
+        mode.ItemsData = ids; mode.Value = ids{1};
         changeMode();
     end
 
@@ -575,6 +643,7 @@ end
             output.Value = char(session.suggest(selected+"_"+string(mode.Value)));
             try
                 schema = w.get(selected).Variable.Data([],:);
+                scopeText = "";
                 if ~isempty(prior)
                     [prior,converted] = vizseekwb.restoreParameters(op.Value,prior);
                     if converted
@@ -582,13 +651,19 @@ end
                     end
                 end
                 if ismember(op.Value,{'Group','Aggregate'})
-                    reader = vizseekwb.summaryEditor(editor,spec,schema,@command,prior,analysisContext(w.get(selected)));
+                    ctx = analysisContext(w.get(selected)); scopeText = ctx.Status;
+                    reader = vizseekwb.summaryEditor(editor,spec,schema,@command,prior,ctx);
                 elseif ismember(op.Value,{'Slice','Sequence','Match'})
                     L = vizseekwb.temporalSchema(w.get(selected)); R = L;
                     if spec.InputCount==2, R = vizseekwb.temporalSchema(w.get(second.Value)); end
+                    L.Aliases = aliases; R.Aliases = vizseekwb.categoryAliases(w,w.get(R.EntryName));
+                    ctx = analysisContext(w.get(selected));
+                    scopeText = L.Scope;
+                    if ~isempty(ctx.Keys), scopeText = scopeText+" · "+ctx.Status; end
+                    L.Scope = scopeText;
                     reader = vizseekwb.temporalEditor(editor,op.Value,spec,L,R,@command,prior);
                 else
-                    reader = vizseekwb.parameterEditor(editor,spec,schema,@command,prior);
+                    reader = vizseekwb.parameterEditor(editor,spec,schema,@command,prior,aliases);
                 end
             catch err
                 blocked = string(err.message);
@@ -603,7 +678,7 @@ end
 
     function command()
         executeBtn.Enable = 'off';
-        executeBtn.Text = 'Execute';
+        executeBtn.Text = 'Execute'; expected.Value = 'Select an input.';
         if views.SelectedTab==sketch, cla(ax); ax.Title.String = 'No complete temporal configuration'; end
         titleLine = string(op.Value)+" / "+string(mode.Value);
         if selected=="", preview.Value = 'Select a variable.'; return; end
@@ -611,14 +686,14 @@ end
         if strcmp(second.Visible,'on'), inputs = inputs+", "+string(second.Value); end
         headerLine = titleLine+" · "+inputs+" → "+string(output.Value);
         if isempty(reader)
-            executeBtn.Text = 'Unavailable';
+            executeBtn.Text = 'Unavailable'; expected.Value = blocked;
             preview.Value = [headerLine;"Preview only "+blocked]; return
         end
         try
             q = reader();
             vizseekwb.DataAdapter.name(output.Value);
             assert(~w.has(output.Value),'Choose an unused output name.');
-            if views.SelectedTab==sketch, vizseekwb.schematic(ax,op.Value,mode.Value,q); end
+            if views.SelectedTab==sketch, vizseekwb.schematic(ax,op.Value,mode.Value,q,scopeText,aliases); end
             if isempty(fieldnames(q)) && strcmp(mode.Value,'registry')
                 details = "Materialize all Slice requests";
             elseif isfield(q,'Expressions')
@@ -642,24 +717,28 @@ end
                     details = string(q.Name)+" = "+vizseekwb.editorPreview(q.Left)+" "+...
                         signs.(mode.Value)+" "+vizseekwb.editorPreview(q.Right);
             end
+            expected.Value = splitlines(vizseekwb.expectedResult(op.Value,mode.Value,q,aliases,scopeText));
             preview.Value = [headerLine;details];
+            if ~isempty(aliases), preview.Value = [string(preview.Value(:));aliases(:,1)+" shown as "+aliases(:,2)]; end
             executeBtn.Enable = 'on';
         catch err
+            expected.Value = "Incomplete · "+string(err.message);
             preview.Value = [headerLine;"Incomplete · "+string(err.message)];
         end
     end
-end
 
-function c = analysisContext(e)
+    function c = analysisContext(e)
 m = e.Variable.Metadata;
-c.Keys = {};
+c.Keys = {}; c.Aliases = aliases;
 c.Status = "Ungrouped · next summary → 1 row";
 if isfield(m,'Workbench') && isfield(m.Workbench,'Group')
     g = m.Workbench.Group;
     c.Keys = g.Keys;
-    c.Status = g.Count+" groups by "+strjoin(string(g.Keys),", ")+" · missing policy = "+g.Missing;
+    c.Status = g.Count+" groups by "+strjoin(vizseekwb.fieldLabels(g.Keys,aliases),", ")+" · missing policy = "+g.Missing;
 end
 c.Text = ["Analysis context · "+string(e.Name)+" · "+height(e.Variable.Data)+" rows";c.Status];
+end
+
 end
 
 function g = grid(parent,rows,cols,pad,gap)
@@ -747,6 +826,8 @@ end
 function value = enabled(flag)
 if flag, value = 'on'; else, value = 'off'; end
 end
+
+
 
 
 
