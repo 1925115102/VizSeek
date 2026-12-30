@@ -1,0 +1,83 @@
+正在运行 testAnalysisSession
+.......
+已完成 testAnalysisSession
+__________
+
+正在运行 testCoreReview
+.........
+已完成 testCoreReview
+__________
+
+正在运行 testGroups
+.......... .
+已完成 testGroups
+__________
+
+正在运行 testInfrastructure
+..........
+已完成 testInfrastructure
+__________
+
+正在运行 testInspection
+......Million exact full audit 0.152 s
+.
+已完成 testInspection
+__________
+
+正在运行 testInteraction
+...draft
+draft
+.
+已完成 testInteraction
+__________
+
+正在运行 testMatch
+.......... .........
+已完成 testMatch
+__________
+
+正在运行 testOperators
+..........
+已完成 testOperators
+__________
+
+正在运行 testProductAcceptance
+........
+已完成 testProductAcceptance
+__________
+
+正在运行 testResearcherUI
+...
+已完成 testResearcherUI
+__________
+
+正在运行 testSequence
+.......... ....
+已完成 testSequence
+__________
+
+正在运行 testSlice
+.......... ...
+已完成 testSlice
+__________
+
+正在运行 testSummaryInspection
+...
+已完成 testSummaryInspection
+__________
+
+正在运行 testTemporalInspection
+...
+已完成 testTemporalInspection
+__________
+
+FILTER AND GROUP PASS
+S_previous
+S_next
+S_pair
+S_gap
+S_transition
+S_run
+CUSTOM NAMES, ALIAS COLLISION AND ENDPOINTS PASS
+RESEARCH UI PASS
+DONE

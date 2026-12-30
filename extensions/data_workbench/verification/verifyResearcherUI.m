@@ -10,19 +10,19 @@ edit('Operator','Filter');
 assert(isequal(string(g('Comparison').ItemsData(:))',["eq","ne","gt","ge","lt","le","in","range","ismissing"]));
 assert(isequal(string(g('Comparison').Items(:))',["= Equal to","≠ Not equal to","> Greater than","≥ Greater than or equal to","< Less than","≤ Less than or equal to","In list","Between","Is missing"]));
 edit('Comparison','le'); edit('Threshold',3);
-assert(strcmp(g('Rule').Value,'Rule 1: CategoryID ≤ 3')); capture('filter');
-push('Or'); edit('Comparison','eq'); edit('Threshold',1); push('And'); edit('Comparison','ismissing'); push('Not');
+assert(strcmp(g('RuleTitle').Text,'Rule 1: CategoryID ≤ 3')); capture('filter');
+push('Or'); edit('Comparison_2','eq'); edit('Threshold_2',1); push('And_2'); edit('Comparison_3','ismissing'); push('Not_3');
 msg = join(string(g('Expected').Value)); assert(all(contains(msg,"OR")) && contains(msg,"AND") && contains(msg,"NOT"));
 capture('logic'); execute('Rules'); assert(height(g('Preview').Data)==18);
 push('Revise'); assert(isequal(msg,join(string(g('Expected').Value))));
 edit('Input1','ChildEye'); edit('Operator','Group'); execute('Grouped');
-assert(strcmp(g('GroupView').Value,'Group Summary'));
-summary = g('GroupRecords').Data;
-assert(isequal(summary.Records,[6;6;6]) && all(summary.ShareOfAll==1/3)); capture('group');
+assert(strcmp(g('GroupView').Value,'Grouped results'));
+summary = g('GroupSummary').Data;
+assert(isequal(summary.Records,[6;6;6]) && all(summary.Proportion==1/3)); capture('group');
 hist = g('History').Data;
-edit('GroupView','Grouped View');
+assert(isequal(summary.MissingKey,repmat("No",3,1)));
 for i=1:3
-    edit('GroupNumber',i); rows = g('GroupRecords').Data;
+    rows = g(sprintf('GroupRecords%d',i)).Data;
     assert(isequal(rows.StoredRow,(i:3:18)') && all(rows.Code==i));
     if i==1, capture('members'); end
 end

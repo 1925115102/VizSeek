@@ -169,11 +169,11 @@ disp('TEMPORAL PASS')
         init('Both','Filter','where'); edit('RuleColumn','R_MatchStatus'); edit('Threshold','observedEmpty'); execute('Eligible');
         assert(height(view.Data)==2);
         init('Eligible','Mutate','ifelse'); edit('RuleColumn','L_Latency'); edit('Comparison','range');
-        push('And'); edit('RuleColumn','L_MatchStatus'); edit('Threshold','matched');
+        push('And'); edit('RuleColumn_2','L_MatchStatus'); edit('Threshold_2','matched');
         edit('Name','Hit'); execute('Hits'); assert(isequal(view.Data.Hit,[1;0]));
         init('Hits','Aggregate','summary'); edit('Method','proportion'); edit('Column','Hit'); edit('Denominator','rows');
         edit('StatName','Rate'); execute('Rate1'); assert(view.Data.Rate==.5);
-        edit('Input1','Hits'); push('Revise'); rule = g('Rule'); edit('Rule',rule.Items{2}); edit('High',.3); execute('Strict');
+        edit('Input1','Hits'); push('Revise'); edit('High',.3); execute('Strict');
         assert(isequal(view.Data.Hit,[0;0])); edit('Input1','Rate1'); assert(view.Data.Rate==.5);
         disp('A PASS: already looking excluded, latency 0.4, rate 0.5, alternative 0.3 s branch')
     end
@@ -190,7 +190,7 @@ disp('TEMPORAL PASS')
         init('Events','Sequence','transition'); execute('Transitions');
         assert(isequal(view.Data.From,[1;2]) && isequal(view.Data.To,[2;1]));
         init('Transitions','Filter','where'); edit('RuleColumn','From'); edit('Comparison','eq'); edit('Threshold',1);
-        push('And'); edit('RuleColumn','To'); edit('Comparison','eq'); edit('Threshold',1); execute('AA');
+        push('And'); edit('RuleColumn_2','To'); edit('Comparison_2','eq'); edit('Threshold_2',1); execute('AA');
         assert(isempty(view.Data));
         init('Observation','Sequence','next'); execute('Scoped'); assert(isequaln(view.Data.Neighbor,[7;NaN;NaN]));
         init('X','Match','temporal','Y'); edit('Time.Relation','overlap'); execute('Touch');
@@ -218,7 +218,7 @@ disp('TEMPORAL PASS')
         assert(view.Data.MatchStatus(3)=="observedEmpty"); show('Analysis'); capture('complete');
         init('Complete','Mutate','ifelse'); edit('Name','Confirmed');
         edit('RuleColumn','MatchStatus'); edit('Threshold','observedEmpty'); push('And');
-        edit('RuleColumn','L_Selected'); edit('Comparison','eq'); edit('Threshold',0);
+        edit('RuleColumn_2','L_Selected'); edit('Comparison_2','eq'); edit('Threshold_2',0);
         edit('Then',0); edit('ElseType','Column'); edit('Else','R_Total'); execute('Filled');
         assert(isequal(view.Data.Confirmed,[2;1.5;0]));
         init('Observation','Slice','relative','Anchor'); fill('Offsets',{0,3}); execute('Unknown');
@@ -233,5 +233,7 @@ disp('TEMPORAL PASS')
         disp('C PASS: completion [2 1.5 NaN], explicit confirmed zero, unknown coverage and limit failure')
     end
 end
+
+
 
 

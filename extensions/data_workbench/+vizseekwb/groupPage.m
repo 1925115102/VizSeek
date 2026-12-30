@@ -1,11 +1,17 @@
-function [t,n,txt] = groupPage(e,view,id,page,aliases)
+function [t,n,txt] = groupPage(e,view,id,page,aliases,selection)
 % Reuse stored group membership. Read records for one visible page only.
 g = e.Variable.Metadata.Workbench.Group;
 T = e.Variable.Data;
 lo = (page-1)*50+1;
 if strcmp(view,'Group Summary')
-    [t,~,n] = vizseekwb.analysisPage(e,struct(),'',0,page);
-    rows = lo:min(n,lo+49);
+    if nargin<6
+        [t,~,n] = vizseekwb.analysisPage(e,struct(),'',0,page);
+        rows = lo:min(n,lo+49);
+    else
+        rows = selection(:); n = g.Count;
+        names = matlab.lang.makeUniqueStrings({'GroupID','Records'},g.Keys);
+        t = [table(rows,g.Sizes(rows),'VariableNames',names) T(g.First(rows),g.Keys)];
+    end
     k = matlab.lang.makeUniqueStrings('ShareOfAll',t.Properties.VariableNames);
     t.(k) = g.Sizes(rows(:))/max(1,height(T));
     k = matlab.lang.makeUniqueStrings('MissingKey',t.Properties.VariableNames);
@@ -21,8 +27,9 @@ if id==0 || ~g.Count
 else
     n = g.Sizes(id); parts = strings(1,numel(g.Keys));
     for j=1:numel(parts)
-        key = g.Keys{j}; v = T.(key)(g.First(id));
-        value = string(v); if ismissing(v), value = "[missing]"; end
+        key = g.Keys{j};
+        displayKey = vizseekwb.groupDisplay(T(g.First(id),{key}),true);
+        value = string(displayKey.(key));
         parts(j) = vizseekwb.fieldLabels(key,aliases)+" = "+value;
     end
     txt = strjoin(parts," · ");

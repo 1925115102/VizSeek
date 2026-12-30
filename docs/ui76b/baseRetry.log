@@ -1,0 +1,26 @@
+Navigation, 8 operators and 34 modes passed
+Demo previews, search, page navigation passed
+Resize, exportapp and independent close passed
+Branches, revision, failure, role inspection, protected deletion and navigation passed
+Empty and million-row UI checks passed
+include
+exclude
+reorder
+where
+add
+subtract
+multiply
+divide
+ratio
+duration
+abs
+log
+sqrt
+constant
+ifelse
+map
+bin
+17 registry modes passed direct comparison and revision
+UI workflow and data integrity passed
+Units and failure atomicity passed
+DONE

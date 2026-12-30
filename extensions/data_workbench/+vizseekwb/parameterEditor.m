@@ -9,7 +9,7 @@ numeric = intersect(numeric,usable,'stable');
 mode = char(spec.Name);
 defs = spec.Parameters;
 p = spec.Example;
-focus = [];
+ruleCount = 0; groupCount = 0;
 if isfield(p,'Columns')
     p.Columns = string(cols);
     if strcmp(mode,'exclude') && ~isempty(cols), p.Columns = string(cols(end)); end
@@ -95,7 +95,9 @@ end
         for d = defs
             if ismember(d.Type,["operand","scalar"]), operand(char(d.Name)); end
         end
-        if isfield(p,'Condition'), condition(); end
+        if isfield(p,'Condition')
+            ruleCount = 0; groupCount = 0; renderNode([],0);
+        end
     end
     function r = row(widths,h)
         if nargin<2, h = 27; end
@@ -113,14 +115,15 @@ end
     end
     function choice(r,tag,options,v,fn)
         labels = options;
-        if strcmp(tag,'Comparison')
+        base = regexprep(tag,'_\d+$','');
+        if strcmp(base,'Comparison')
             words = struct('eq','= Equal to','ne','≠ Not equal to','gt','> Greater than',...
                 'ge','≥ Greater than or equal to','lt','< Less than','le','≤ Less than or equal to',...
                 'in','In list','range','Between','ismissing','Is missing');
             labels = cellfun(@(k)words.(k),options,'UniformOutput',false);
-        elseif strcmp(tag,'Logic')
+        elseif strcmp(base,'Logic')
             labels = {'AND','OR'};
-        elseif ismember(tag,{'Column','RuleColumn','Left','Right','Then','Else'})
+        elseif ismember(base,{'Column','RuleColumn','Left','Right','Then','Else'})
             labels = cellstr(vizseekwb.fieldLabels(options,aliases));
         end
         uidropdown(r,'Tag',tag,'Items',labels,'ItemsData',options,'Value',v,'ValueChangedFcn',@(s,~)fn(s.Value));
@@ -225,95 +228,117 @@ end
             update();
         end
     end
-    function condition()
-        paths = {}; labels = {};
-        visit(p.Condition,[],'1');
-        idx = find(cellfun(@(x)isequal(x,focus),paths),1);
-        c = node(p.Condition,focus);
-        r = row({53,'1x'}); caption(r,'Edit rule');
-        choice(r,'Rule',labels,labels{idx},@go);
+    function renderNode(path,depth)
+        c = node(p.Condition,path);
+        indent = min(depth,4)*10;
         if isfield(c,'Args')
-            r = row({'1x','1x'});
+            groupCount = groupCount+1; number = groupCount;
+            r = stripe({66,'1x',72});
+            caption(r,sprintf('Group %d',number));
             if strcmp(c.Op,'not')
-                button(r,'Unwrap','Remove NOT',@()replace(c.Args{1}));
+                caption(r,'NOT');
+                button(r,tag('Unwrap'),'Undo NOT',@()replace(node(p.Condition,[path 1])));
             else
-                choice(r,'Logic',{'and','or'},c.Op,@logic);
-                button(r,'Append','+ Child',@append);
+                choice(r,tag('Logic'),{'and','or'},c.Op,@logic);
+                button(r,tag('Append'),'+ Rule',@append);
             end
-        else
-            r = row({'1x'});
-            choice(r,'RuleColumn',usable,c.Column,@switchCol);
+            for j=1:numel(c.Args), renderNode([path j],depth+1); end
+            r = stripe({'1x',48,45,42});
+            caption(r,sprintf('End group %d',number));
+            button(r,tag('GroupAnd'),'+ AND',@()wrap('and'));
+            button(r,tag('GroupOr'),'+ OR',@()wrap('or'));
+            button(r,tag('GroupNot'),'NOT',@()wrap('not'));
+            return
+        end
+        ruleCount = ruleCount+1; number = ruleCount;
+        r = stripe({'1x',65});
+        title = uilabel(r,'Tag',tag('RuleTitle'),'FontWeight','bold','FontSize',12,'Interpreter','none');
+        if isempty(path), removal = 'Reset'; else, removal = 'Remove'; end
+        button(r,tag('DropRule'),removal,@drop);
+            r = line({'1x'});
+            choice(r,tag('RuleColumn'),usable,c.Column,@switchCol);
             ops = setdiff(allowed,["and","or","not"],'stable');
             if isstring(schema.(c.Column)), ops = intersect(ops,["eq","ne","in","ismissing"],'stable'); end
-            choice(row({'1x'}),'Comparison',cellstr(ops),c.Op,@compare);
+            choice(line({'1x'}),tag('Comparison'),cellstr(ops),c.Op,@compare);
             switch c.Op
                 case 'ismissing'
-                    caption(row({'1x'}),'Matches missing values');
+                    caption(line({'1x'}),'Matches missing values');
                 case 'range'
-                    r = row({'1x','1x'});
-                    field(r,'Low',c.Value(1),@(v)bound(1,v));
-                    field(r,'High',c.Value(2),@(v)bound(2,v));
-                    r = row({'1x','1x'});
+                    r = line({'1x','1x'});
+                    field(r,tag('Low'),c.Value(1),@(v)bound(1,v));
+                    field(r,tag('High'),c.Value(2),@(v)bound(2,v));
+                    r = line({'1x','1x'});
                     edge = {'lower','upper'};
                     for j=1:2
-                        uicheckbox(r,'Tag',sprintf('Inclusive%d',j),'Text',sprintf('Include %s',edge{j}),...
+                        uicheckbox(r,'Tag',tag(sprintf('Inclusive%d',j)),'Text',sprintf('Include %s',edge{j}),...
                             'Value',c.Inclusive(j),'ValueChangedFcn',@(s,~)include(j,s.Value));
                     end
                 case 'in'
-                    matrix('Members',{'Allowed values'},cells(c.Value),@members);
+                    if isstring(schema.(c.Column))
+                        matrix(tag('Members'),{'Allowed text values'},cells(c.Value),@members);
+                    else
+                        if isstruct(c.Value), initial = c.Value.Draft; else, initial = mat2str(c.Value,17); end
+                        uieditfield(line({'1x'}),'text','Tag',tag('ListInput'),'Value',initial,...
+                            'Placeholder','[1, 3, 5] or 1 3 5','ValueChangedFcn',@(s,~)members(struct('Draft',s.Value)));
+                    end
                 otherwise
-                    r = row({65,'1x'}); caption(r,kind(c.Value));
-                    field(r,'Threshold',c.Value,@scalar);
+                    r = line({65,'1x'}); caption(r,kind(c.Value));
+                    field(r,tag('Threshold'),c.Value,@scalar);
             end
+        r = line({'1x','1x','1x'});
+        button(r,tag('And'),'+ AND',@()wrap('and'));
+        button(r,tag('Or'),'+ OR',@()wrap('or'));
+        button(r,tag('Not'),'NOT',@()wrap('not'));
+        refreshTitle();
+        function key = tag(base)
+            key = base; if number>1, key = sprintf('%s_%d',base,number); end
         end
-        r = row({'1x','1x','1x','1x'});
-        button(r,'And','+ AND',@()wrap('and')); button(r,'Or','+ OR',@()wrap('or'));
-        button(r,'Not','NOT',@()wrap('not')); button(r,'DropRule','Remove',@drop);
-        function visit(x,path,label)
-            paths{end+1} = path;
-            labels{end+1} = char("Rule "+label+": "+vizseekwb.ruleText(x,aliases));
-            if isfield(x,'Args')
-                for i=1:numel(x.Args), visit(x.Args{i},[path i],sprintf('%s.%d',label,i)); end
-
+        function grid = line(widths)
+            grid = row(widths); grid.Padding = [indent 0 20 0];
+        end
+        function grid = stripe(widths)
+            grid = line(widths);
+            if isfield(c,'Args'), grid.BackgroundColor = [.80 .91 .92];
+            else, grid.BackgroundColor = [.92 .96 .97]; end
+        end
+        function refreshTitle()
+            try
+                draft = normalize(c); txt = vizseekwb.ruleText(draft,aliases);
+                if strcmp(c.Op,'in'), txt = numel(draft.Value)+" values · "+txt; end
+                title.FontColor = [.03 .32 .35];
+            catch err
+                txt = "[Enter value] "+string(err.message); title.FontColor = [.65 .17 .12];
             end
-        end
-        function go(v)
-            focus = paths{strcmp(labels,v)}; draw();
+            title.Text = "Rule "+number+": "+txt; title.Tooltip = title.Text;
         end
         function saveNode()
-            p.Condition = insertNode(p.Condition,focus,c);
-            paths = {}; labels = {}; visit(p.Condition,[],'1');
-            menu = findall(host,'Tag','Rule');
-            menu.ItemsData = []; menu.Items = labels; menu.Value = labels{idx};
-            changed();
+            p.Condition = insertNode(p.Condition,path,c); refreshTitle(); changed();
         end
         function replace(x)
-            p.Condition = insertNode(p.Condition,focus,x); update();
+            p.Condition = insertNode(p.Condition,path,x); update();
         end
         function logic(v)
-            c.Op = v; replace(c);
+            x = node(p.Condition,path); x.Op = v; replace(x);
         end
         function append()
-            c.Args{end+1} = leaf();
-            p.Condition = insertNode(p.Condition,focus,c);
-            focus = [focus numel(c.Args)]; update();
+            x = node(p.Condition,path); x.Args{end+1} = leaf(); replace(x);
         end
         function wrap(op)
-            x = struct('Op',op,'Args',{{c}});
+            x = struct('Op',op,'Args',{{node(p.Condition,path)}});
             if ~strcmp(op,'not'), x.Args{2} = leaf(); end
-            p.Condition = insertNode(p.Condition,focus,x);
-            focus = [focus numel(x.Args)]; update();
+            replace(x);
         end
         function drop()
-            if isempty(focus), replace(leaf()); return; end
-            i = focus(end); focus = focus(1:end-1);
-            if isempty(focus), focus = []; end
-            parent = node(p.Condition,focus);
-            parent.Args(i) = [];
-            if isempty(parent.Args), replace(leaf());
-            elseif isscalar(parent.Args), replace(parent.Args{1});
-            else, replace(parent);
+            up = path;
+            while ~isempty(up)
+                pos = up(end); up = up(1:end-1);
+                parent = node(p.Condition,up);
+                if strcmp(parent.Op,'not'), continue; end
+                parent.Args(pos) = [];
+                if isscalar(parent.Args), parent = parent.Args{1}; end
+                p.Condition = insertNode(p.Condition,up,parent); update(); return
             end
+            p.Condition = leaf(); update();
         end
         function switchCol(k)
             if isstring(schema.(k))~=isstring(schema.(c.Column))
@@ -328,7 +353,8 @@ end
                 x.Value = [0 1]; x.Inclusive = [true true];
             elseif ~strcmp(op,'ismissing')
                 x.Value = 0;
-                if isstring(schema.(c.Column)), x.Value = ""; end
+                if isstring(schema.(c.Column)), x.Value = "";
+                elseif strcmp(op,'in'), x.Value = struct('Draft',''); end
             end
             replace(x);
         end
@@ -349,6 +375,8 @@ end
     function x = normalize(x)
         if isfield(x,'Args')
             x.Args = cellfun(@normalize,x.Args,'UniformOutput',false);
+        elseif strcmp(x.Op,'in') && isstruct(x.Value)
+            x.Value = vizseekwb.numberList(x.Value.Draft,schema.(x.Column));
         elseif strcmp(x.Op,'in') && iscell(x.Value)
             x.Value = parse(x.Value,isstring(schema.(x.Column)));
         elseif strcmp(x.Op,'range')

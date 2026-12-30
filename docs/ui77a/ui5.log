@@ -1,0 +1,15 @@
+    Windows    PerStream    Memberships    BuildSec     ExtractSec    RelativeSec    TotalSec    RegistryAndSeriesBytes    LineageBytes    PageMedianMs
+    _______    _________    ___________    _________    __________    ___________    ________    ______________________    ____________    ____________
+
+       25        10000      2.3239e+05      0.041275      0.0511       0.0014338     0.10567           7.7092e+06           5.8161e+06        0.8133   
+      100        1e+05      9.9261e+05     0.0077364     0.12696       0.0037244       0.145           3.2858e+07           2.4824e+07       0.60175   
+      300        5e+05      2.9942e+06     0.0064784     0.74316        0.010956     0.76772           9.9061e+07           7.4871e+07        0.9257   
+
+    {'Aligned   /   window 1 of 7   /   data page 1 of 1'}
+    {'Zero at onset (1 s)   /   clip'                    }
+
+    {'Aligned_rev   /   window 1 of 7   /   data page 1 of 1'}
+    {'Zero at offset (2 s)   /   clip'                       }
+
+Alignment callbacks, timeline, coverage, branching, redo after failure and history PASS
+DONE

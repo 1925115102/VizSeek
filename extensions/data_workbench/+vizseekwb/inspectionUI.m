@@ -12,7 +12,7 @@ heading(top,'Execution history');
 location = label(top,'');
 button(top,'Newest','Latest execution',@latest);
 query = grid(layout,{'1x'},{136,134,'1x',126,76},0);
-op = uidropdown(query,'Items',[{'All operators'} cellstr([catalog.Name])],'Tag','HistoryOperator','ValueChangedFcn',@(~,~)search());
+op = uidropdown(query,'Items',[{'All operators'} cellstr([catalog.Name]) {'Workflow'}],'Tag','HistoryOperator','ValueChangedFcn',@(~,~)search());
 mode = uieditfield(query,'text','Placeholder','Mode','Tag','HistoryMode','ValueChangedFcn',@(~,~)search());
 variable = uieditfield(query,'text','Placeholder','Input or output name','Tag','HistoryVariable','ValueChangedFcn',@(~,~)search());
 status = uidropdown(query,'Items',{'All statuses','succeeded','failed'},'Tag','HistoryStatus','ValueChangedFcn',@(~,~)search());
@@ -303,6 +303,8 @@ end
 function txt = rangeText(page,n)
 txt = sprintf('%d – %d / %d',min(n,(page-1)*50+1),min(page*50,n),n);
 end
+
+
 
 
 

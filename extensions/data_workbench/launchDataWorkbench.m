@@ -3,6 +3,10 @@ function fig = launchDataWorkbench(dataset)
 if nargin==0, dataset = "demo"; end
 w = vizseekwb.VariableWorkspace;
 switch string(dataset)
+    case "alignment"
+        vizseekwb.alignmentDemo(w);
+        session = vizseekwb.AnalysisSession(w);
+        session.select('ParentNaming');
     case "demo"
         session = vizseekwb.AnalysisSession(w,@demoData);
         session.select('ChildEye');
@@ -31,7 +35,7 @@ switch string(dataset)
     case "empty"
         session = vizseekwb.AnalysisSession(w);
     otherwise
-        error('VizSeek:Parameters','Expected demo, temporal, units, audit, large or empty.');
+        error('VizSeek:Parameters','Expected alignment, demo, temporal, units, audit, large or empty.');
 end
 engine = session.Engine;
 catalog = vizseekwb.operatorRegistry();
@@ -80,6 +84,9 @@ try
         h.Layout.Row = 3; h.HorizontalAlignment = 'center';
     end
     inspection = vizseekwb.inspectionUI(tabs,historyTab,auditTab,session,@historyRevise);
+    alignTab = uitab(tabs,'Title','Event-based Alignment');
+    align = vizseekwb.alignmentUI(alignTab,session,@alignNow,@traceDetails,@(name)historyRevise(sessionStep(name)));
+    if strcmp(dataset,'alignment'), tabs.SelectedTab = alignTab; end
     body = grid(ops,{'1x',146},{234,'1x',365},10,10);
     body.BackgroundColor = mist;
     body.Scrollable = 'on';
@@ -98,17 +105,16 @@ try
     context = label(cg,'',12,teal,false);
     views = uitabgroup(cg,'Tag','PreviewTabs');
     tableTab = uitab(views,'Title','Table');
-    tg = grid(tableTab,{0,0,'1x'},{'1x'},0,0);
-    strip = grid(tg,{'1x'},{'1x',82,82},0,4);
-    viewKind = uidropdown(strip,'Tag','GroupView','Items',{'Original Order','Grouped View','Group Summary'},...
-        'ValueChangedFcn',@(~,~)groupStart());
-    groupLabel = label(strip,'Group ID',12,muted,false);
-    groupID = uispinner(strip,'Tag','GroupNumber','Limits',[0 Inf],'Value',1,...
-        'RoundFractionalValues','on','ValueChangedFcn',@(~,~)groupStart());
-    groupNote = label(tg,'',12,teal,false);
-    groupPage = 1; groupTotal = 0; aliases = []; scopeText = "";
+    tg = grid(tableTab,{0,'1x'},{'1x'},0,0);
+    strip = grid(tg,{'1x'},{156,'1x'},0,6);
+    viewKind = uidropdown(strip,'Tag','GroupView','Items',{'Grouped results','Original Order'},...
+        'ValueChangedFcn',@(~,~)showView());
+    label(strip,'View only · stored order unchanged',11,muted,false);
+    aliases = []; scopeText = "";
     data = makeTable(tg,'Preview');
-    groupTable = [];
+    groupHost = grid(tg,{'1x'},{'1x'},0,0);
+    groupHost.Layout.Row = 2; groupHost.Layout.Column = 1; groupHost.Visible = 'off';
+    tg.RowHeight = {0,'1x'};
     meta = inspector('Metadata');
     diag = inspector('Diagnostics');
     tracePanel = uitab(views,'Title','Provenance');
@@ -198,6 +204,10 @@ end
             body.ColumnWidth = {234,'1x',365};
         end
         if widthPx<960, body.ColumnWidth = {202,420,323}; end
+        if ~isempty(groupHost.Children)
+            if fig.Position(4)<850, groupHost.RowHeight{5} = 230;
+            else, groupHost.RowHeight{5} = '1x'; end
+        end
         if fig.Position(4)<820
             rg.RowHeight{10} = 128;
             rg.RowHeight{1} = 0;
@@ -285,17 +295,12 @@ end
             origin(row.Original),row.Type,row.Rows,width(entry.Variable.Data));
         aliases = vizseekwb.categoryAliases(w,entry);
         ctx = analysisContext(entry);
-        hasGroup = ~isempty(ctx.Keys);
-        strip.Visible = hasGroup; groupNote.Visible = hasGroup;
-        tg.RowHeight = {32*hasGroup,24*hasGroup,'1x'};
-        viewKind.Value = 'Original Order'; groupPage = 1;
-        if hasGroup
-            gg = entry.Variable.Metadata.Workbench.Group;
-            groupID.Limits = [0 Inf]; groupID.Value = min(1,gg.Count);
-            groupID.Limits = [double(gg.ExcludedRows==0 && gg.Count>0) max(1,gg.Count)];
-        end
         context.Text = ctx.Status+"   ·   "+identitySummary(entry.Variable);
         context.Tooltip = context.Text;
+        hasGroup = ~isempty(ctx.Keys);
+        strip.Visible = hasGroup; tg.RowHeight = {32*hasGroup,'1x'};
+        delete(groupHost.Children); groupHost.Visible = 'off'; data.Visible = 'on';
+        if hasGroup, viewKind.Value = 'Grouped results'; else, viewKind.Value = 'Original Order'; end
         inspectPage = 1; memberRow.Value = 0;
         metric.Items = {'Group sizes'}; metric.Enable = 'off'; memberRow.Enable = 'off';
         if ~entry.Original && ismember(entry.Provenance.Operator,{'Slice','Sequence','Match'})
@@ -325,6 +330,7 @@ end
         changeMode();
         showView();
         inspection.refresh();
+        align.refresh();
     end
 
     function setRevision(id)
@@ -335,7 +341,7 @@ end
         r = engine.History(id);
         if ~strcmp(r.Status,'succeeded'), return; end
         req = r.Request;
-        if any([catalog.Name]==string(req.Operator))
+        if any([catalog.Name]==string(req.Operator)) || strcmp(req.Operator,'Workflow')
             revision = id;
             reviseBtn.Enable = 'on'; reviseBtn.Text = sprintf('Revise step %d',id);
         end
@@ -369,6 +375,20 @@ end
         end
     end
 
+    function alignNow(inputs,params,target)
+        watch = tic;
+        try
+            [result,report] = session.execute('Workflow','eventAlignment',inputs,params,target);
+        catch err
+            failure(err);
+            inspection.refresh();
+            rethrow(err)
+        end
+        inspection.time(report.SequenceNumber,toc(watch));
+        refresh('Aligned','Shared windows ready. Inspect observations in Event-based Alignment.');
+        align.show(result.Name);
+    end
+
     function navigate(direction)
         try
             if direction<0
@@ -377,8 +397,12 @@ end
                 restore(cfg);
                 setRevision(sessionStep(cfg.Output));
             else
-                session.redo();
+                cfg = session.redo();
                 refresh('Redone','Existing result restored. No recomputation.');
+                if strcmp(cfg.Operator,'Workflow')
+                    tabs.SelectedTab = alignTab;
+                    align.show(cfg.Output);
+                end
                 % Continue from the restored result. Revise reopens its input.
             end
         catch err
@@ -416,6 +440,11 @@ end
     end
 
     function restore(cfg)
+        if strcmp(cfg.Operator,'Workflow')
+            tabs.SelectedTab = alignTab;
+            align.restore(cfg);
+            return
+        end
         op.Value = cfg.Operator;
         changeOp();
         mode.Value = cfg.Mode;
@@ -463,9 +492,6 @@ end
         end
         refresh('Succeeded',sprintf('%s\n%d input rows   /   %d output rows\nStep %d saved. Undo keeps the result.', ...
             entry.Name,h.InputRows,h.OutputRows,report.SequenceNumber));
-        if strcmp(report.Request.Mode,'by')
-            viewKind.Value = 'Group Summary'; groupStart();
-        end
         if isfield(h,'Condition')
             d = h.Condition;
             note.Value = [string(entry.Name);sprintf('True %d   /   False %d   /   Unknown %d',d.TrueRows,d.FalseRows,d.UnknownRows)];
@@ -492,13 +518,7 @@ end
         inspectPage = page; showView();
     end
 
-    function groupStart()
-        groupPage = 1; showView();
-    end
     function turnPage(delta)
-        if views.SelectedTab==tableTab && ~strcmp(viewKind.Value,'Original Order')
-            groupPage = max(1,min(ceil(groupTotal/50),groupPage+delta)); showView(); return
-        end
         if views.SelectedTab==analysis
             inspect(max(1,min(ceil(inspectTotal/50),inspectPage+delta)));
             return
@@ -551,22 +571,14 @@ end
                 if inspectPage>1, prev.Enable = 'on'; startBtn.Enable = 'on'; end
                 if inspectPage*50<inspectTotal, next.Enable = 'on'; endBtn.Enable = 'on'; end
             case 'Table'
-                if ~isempty(groupTable) && isvalid(groupTable), delete(groupTable); end
-                inspecting = ~strcmp(viewKind.Value,'Original Order');
-                data.Visible = ~inspecting;
-                groupID.Visible = strcmp(viewKind.Value,'Grouped View'); groupLabel.Visible = groupID.Visible;
-                groupNote.Text = 'Stored order · grouping does not move rows'; groupNote.Tooltip = groupNote.Text;
+                inspecting = strcmp(viewKind.Value,'Grouped results');
+                data.Visible = ~inspecting; groupHost.Visible = inspecting;
                 if inspecting
-                    [chunk,groupTotal,txt] = vizseekwb.groupPage(entry,viewKind.Value,groupID.Value,groupPage,aliases);
-                    groupTable = makeTable(tg,'GroupRecords');
-                    groupTable.Layout.Row = 3; groupTable.Layout.Column = 1;
-                    groupTable.ColumnName = cellstr(vizseekwb.fieldLabels(chunk.Properties.VariableNames,aliases));
-                    groupTable.Data = chunk;
-                    groupNote.Text = txt; groupNote.Tooltip = txt; sizes.Enable = 'off';
-                    range.Text = sprintf('%d–%d / %d',min(groupTotal,(groupPage-1)*50+1),min(groupPage*50,groupTotal),groupTotal);
-                    prev.Enable = groupPage>1; startBtn.Enable = prev.Enable;
-                    next.Enable = groupPage*50<groupTotal; endBtn.Enable = next.Enable;
-                    return
+                    if isempty(groupHost.Children)
+                        vizseekwb.groupInspector(groupHost,w,selected,aliases);
+                        resizeBody();
+                    end
+                    sizes.Enable = 'off'; range.Text = 'Page controls above'; return
                 end
                 [chunk,total] = session.preview();
                 lo = (session.Page-1)*session.PageSize+1;
@@ -826,6 +838,8 @@ end
 function value = enabled(flag)
 if flag, value = 'on'; else, value = 'off'; end
 end
+
+
 
 
 

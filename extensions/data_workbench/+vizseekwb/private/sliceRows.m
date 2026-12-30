@@ -1,4 +1,4 @@
-function [out,ref,m,d] = sliceRows(T,ref,m,p,mode,anchor)
+function [out,ref,m,d] = sliceRows(T,ref,m,p,mode,anchor,request)
 % Registry is an immutable snapshot. SliceIndex tracks current memberships.
 assert(~isfield(ref,'Slice') && ~iscell(ref.RowIDs),'VizSeek:Lineage', ...
     'Slice needs a pre-summary, unsliced source.');
@@ -34,7 +34,12 @@ if interval
 end
 [R,win,origin] = windows(p,mode,anchor,m);
 k = size(win,1);
-R.WindowID = (1:k)';
+alignmentPass = isfield(request,'AlignmentPass');
+if alignmentPass && isfield(request,'CanonicalIDs')
+    R.WindowID = request.CanonicalIDs;
+else
+    R.WindowID = (1:k)';
+end
 R.Requested = win;
 R.Valid = validBounds(win);
 if anchored, R.Valid = R.Valid & validBounds(R.AnchorTimes); end
@@ -138,7 +143,8 @@ for i = 1:k
     for key = ["SubjectID","TrialID"]
         if ~isempty(R.(key)), other = other & R.(key)==R.(key)(i); end
     end
-    if isempty(ids.TrialID) && ~isempty(R.TrialID)
+    % An empty workflow source cannot transfer observations across trials.
+    if ~(alignmentPass && n==0) && isempty(ids.TrialID) && ~isempty(R.TrialID)
         ambiguous = win(:,1)<hi & win(:,2)>lo & R.TrialID~=R.TrialID(i);
         if ~isempty(R.SubjectID), ambiguous = ambiguous & R.SubjectID==R.SubjectID(i); end
         assert(~any(ambiguous),'VizSeek:Identity','Overlapping trial IDs need row-level trial keys.');
@@ -362,5 +368,7 @@ assert(~isfield(p,'Origin') || (strcmp(base,'interval') && flag(p,'RelativeTime'
 if ~strcmp(base,'interval'), b = [origin origin]; end
 b = b+delta;
 end
+
+
 
 

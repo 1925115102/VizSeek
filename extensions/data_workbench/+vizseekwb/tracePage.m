@@ -20,6 +20,10 @@ else
     roles = "Parent"; sides = 1; positions = row;
     if isfield(m,'Group'), context = context+" · Group ID "+m.Group.ID(row); end
     switch q.Operator
+        case 'Workflow'
+            assert(strcmp(q.Mode,'eventAlignment'),'Unsupported workflow.');
+            positions = m.RowIDs(row);
+            roles = "Base event";
         case 'Aggregate'
             member = m.Members{row};
             assert(isfield(member.Contributes,stat),'Select an existing statistic.');
@@ -85,6 +89,11 @@ for j=i'
     parent = e;
     if ~e.Original, parent = checked(w,q,sides(j)); end
     one = details(w,parent,positions(j),roles(j));
+    if ~e.Original && strcmp(q.Operator,'Workflow')
+        one.WindowID = string(T.WindowID(row));
+        one.EffectiveStart = T.EffectiveStart(row);
+        one.EffectiveEnd = T.EffectiveEnd(row);
+    end
     if ~e.Original && strcmp(q.Operator,'Slice') && j==1
         one.WindowID = string(m.Slice.WindowID(m.SliceIndex(row)));
         one = effective(one,e,row);
@@ -183,3 +192,5 @@ if ismember(e.Variable.Metadata.Workbench.SourceType,{'event','cevent'})
     t.EffectiveStart(i) = T.OnsetSec(k); t.EffectiveEnd(i) = T.OffsetSec(k);
 end
 end
+
+

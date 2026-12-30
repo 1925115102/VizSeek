@@ -1,0 +1,26 @@
+A/C PASS: five operators, records, read-only navigation and branch revision
+B PASS: failure detail, Redo, original draft and corrected request
+Full audit   ·   1000000 rows   ·   0.181 s   ·   No sampling or edits
+E PASS: exact audit and paged inspection through 1 million rows
+absolute
+trial
+event
+relative
+previous
+next
+pair
+gap
+transition
+run
+key
+category
+temporal
+registry
+14 modes direct comparison, links, restore, branch and duplicate refusal PASS
+A PASS: already looking excluded, latency 0.4, rate 0.5, alternative 0.3 s branch
+B PASS: protected trial and subject, gaps 0.5/1 vs 2, AA empty, ties and negative gaps
+C PASS: completion [2 1.5 NaN], explicit confirmed zero, unknown coverage and limit failure
+D PASS: history paging, two-sided provenance, coverage and unmatched anchors
+TEMPORAL PASS
+Trace UI PASS: nested windows, contributors, clipped records, dual roles, history and E budget
+DONE

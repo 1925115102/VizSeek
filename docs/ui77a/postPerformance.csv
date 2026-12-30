@@ -1,0 +1,72 @@
+Scope,Task,Size,Seconds,LogicalBytes
+Synthetic,Select variable,1000,0.000206,0
+Synthetic,Prepare last 50,1000,0.0159819,9583
+Synthetic,Full audit,1000,0.0986472,0
+Synthetic,Group execution,1000,0.0645368,255299
+Synthetic,Group inspection,1000,0.0688359,3835
+Synthetic,Aggregate execution,1000,0.058035,170182
+Synthetic,Contributor page,1000,0.0148836,1614
+Synthetic,Provenance page,1000,0.0713645,7690
+Synthetic,Diagnostics,1000,0.0283529,5107
+Synthetic,Undo,1000,0.0047378,0
+Synthetic,Redo,1000,0.0016242,0
+Synthetic,Slice execution,1000,0.0358654,192549
+Synthetic,Registry page,1000,0.0245935,15411
+Synthetic,Key Match execution,1000,0.1641133,555593
+Synthetic,Match page,1000,0.0153335,7089
+Synthetic,Select variable,10000,0.0001064,0
+Synthetic,Prepare last 50,10000,0.002696,9583
+Synthetic,Full audit,10000,0.0267275,0
+Synthetic,Group execution,10000,0.0202367,2397299
+Synthetic,Group inspection,10000,0.0125113,3835
+Synthetic,Aggregate execution,10000,0.0199819,323182
+Synthetic,Contributor page,10000,0.0056772,2379
+Synthetic,Provenance page,10000,0.0227872,23845
+Synthetic,Diagnostics,10000,0.0144742,5107
+Synthetic,Undo,10000,0.0042807,0
+Synthetic,Redo,10000,0.0032386,0
+Synthetic,Slice execution,10000,0.0274311,1713549
+Synthetic,Registry page,10000,0.0064667,15411
+Synthetic,Key Match execution,10000,0.0763898,5397593
+Synthetic,Match page,10000,0.0049521,7089
+Synthetic,Select variable,100000,0.0001713,0
+Synthetic,Prepare last 50,100000,0.0030299,9583
+Synthetic,Full audit,100000,0.0536183,0
+Synthetic,Group execution,100000,0.0246341,23817299
+Synthetic,Group inspection,100000,0.0266763,3835
+Synthetic,Aggregate execution,100000,0.017268,1853182
+Synthetic,Contributor page,100000,0.0028258,2379
+Synthetic,Provenance page,100000,0.0074968,23845
+Synthetic,Diagnostics,100000,0.0057269,5107
+Synthetic,Undo,100000,0.0085488,0
+Synthetic,Redo,100000,0.0013551,0
+Synthetic,Slice execution,100000,0.0316803,16923549
+Synthetic,Registry page,100000,0.0061323,15411
+Synthetic,Key Match execution,100000,0.3663394,53817593
+Synthetic,Match page,100000,0.0041031,7089
+Synthetic,Select variable,1000000,0.0001359,0
+Synthetic,Prepare last 50,1000000,0.0012052,9583
+Synthetic,Full audit,1000000,0.4774313,0
+Synthetic,Group execution,1000000,0.2026785,238017299
+Synthetic,Group inspection,1000000,0.0040564,3835
+Synthetic,Aggregate execution,1000000,0.0742115,17153182
+Synthetic,Contributor page,1000000,0.0021076,2379
+Synthetic,Provenance page,1000000,0.0058735,23845
+Synthetic,Diagnostics,1000000,0.0047109,5107
+Synthetic,Undo,1000000,0.0011325,0
+Synthetic,Redo,1000000,0.0007132,0
+Session,Branch execution,1,0.0243454,53963
+Synthetic,History page,1,0.0126913,5099
+Synthetic,Filtered history,1,0.0070637,0
+Session,Branch execution,50,0.0015002,2639432
+Synthetic,History page,50,0.0204578,256796
+Synthetic,Filtered history,50,0.0049678,0
+Session,Branch execution,100,0.0005858,5158884
+Synthetic,History page,100,0.0091136,533448
+Synthetic,Filtered history,100,0.0040342,0
+Session,Branch execution,250,0.000904,11997534
+Synthetic,History page,250,0.0020363,1483698
+Synthetic,Filtered history,250,0.0023026,0
+Synthetic,UI last page callback,1000000,0.0171513,0
+Synthetic,UI drawnow after page,1000000,0.0538861,0
+Synthetic,UI exportapp,1000000,2.0833941,0

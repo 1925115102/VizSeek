@@ -38,7 +38,10 @@ classdef (Sealed) OperationEngine < handle
                 [request,values] = ws.resolve(inputs,operator,mode,parameters);
                 report.Request = request;
                 assert(~ws.has(output),'VizSeek:Duplicate','Name already registered: %s',output);
-                if strcmp(request.Operator,'Match')
+                if strcmp(request.Operator,'Workflow') && strcmp(request.Mode,'eventAlignment')
+                    assert(nargin==6,'VizSeek:Inputs','Unexpected callback.');
+                    [value,diagnostics] = alignEvents(ws,request);
+                elseif strcmp(request.Operator,'Match')
                     registry = strcmp(request.Mode,'registry');
                     assert(nargin==6 && numel(values)==2-registry,'VizSeek:Inputs','Invalid Match inputs.');
                     left = ws.get(request.Parents{1});
@@ -92,6 +95,8 @@ classdef (Sealed) OperationEngine < handle
         end
     end
 end
+
+
 
 
 

@@ -1,0 +1,103 @@
+正在运行 testAnalysisSession
+.......
+已完成 testAnalysisSession
+__________
+
+正在运行 testCoreReview
+.........
+已完成 testCoreReview
+__________
+
+正在运行 testGroups
+.......... .
+已完成 testGroups
+__________
+
+正在运行 testInfrastructure
+..........
+已完成 testInfrastructure
+__________
+
+正在运行 testInspection
+......Million exact full audit 0.203 s
+.
+已完成 testInspection
+__________
+
+正在运行 testInteraction
+...draft
+draft
+.
+已完成 testInteraction
+__________
+
+正在运行 testMatch
+.......... .........
+已完成 testMatch
+__________
+
+正在运行 testOperators
+..........
+已完成 testOperators
+__________
+
+正在运行 testProductAcceptance
+........
+已完成 testProductAcceptance
+__________
+
+正在运行 testResearcherUI
+...
+已完成 testResearcherUI
+__________
+
+正在运行 testSequence
+.......... ....
+已完成 testSequence
+__________
+
+正在运行 testSlice
+.......... ...
+已完成 testSlice
+__________
+
+正在运行 testSummaryInspection
+...
+已完成 testSummaryInspection
+__________
+
+正在运行 testTemporalInspection
+...
+已完成 testTemporalInspection
+__________
+
+A PASS: ChildEye, provenance, grouping transitions, sequential navigation and branch
+B PASS: 1/4 = 0.25 vs (0+1)/2 = 0.50
+16 statistical methods PASS: direct engine comparison and restoration
+Missing policies, failure atomicity, empty, invalid weights and zero denominator PASS
+Navigation, 8 operators and 34 modes passed
+Demo previews, search, page navigation passed
+Resize, exportapp and independent close passed
+Branches, revision, failure, role inspection, protected deletion and navigation passed
+Empty and million-row UI checks passed
+include
+exclude
+reorder
+where
+add
+subtract
+multiply
+divide
+ratio
+duration
+abs
+log
+sqrt
+constant
+ifelse
+map
+bin
+17 registry modes passed direct comparison and revision
+UI workflow and data integrity passed
+Units and failure atomicity passed
+DONE

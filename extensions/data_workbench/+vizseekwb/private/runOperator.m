@@ -1,6 +1,9 @@
 function [v,d] = runOperator(entry,r,anchor)
 T = entry.Variable.Data;
 m = entry.Variable.Metadata;
+if isfield(m,'Alignment') && ~entry.Original && strcmp(entry.Provenance.Operator,'Workflow')
+    m = rmfield(m,'Alignment');
+end
 n = height(T);
 p = r.Parameters;
 if entry.Original
@@ -33,7 +36,7 @@ switch r.Operator
             assert(~isfield(anchor.Variable.Metadata.Workbench,'Sequence'), ...
                 'VizSeek:Lineage','Use original event anchors, not Sequence results.');
         end
-        [T,ref,m,d] = sliceRows(T,ref,m,p,r.Mode,anchor);
+        [T,ref,m,d] = sliceRows(T,ref,m,p,r.Mode,anchor,r);
     case 'Group'
         switch r.Mode
             case 'by'
@@ -123,6 +126,8 @@ d.OutputRows = height(T);
 m.Workbench = ref;
 v = vizseekwb.DataAdapter('table',T,m);
 end
+
+
 
 
 

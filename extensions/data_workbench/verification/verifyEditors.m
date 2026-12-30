@@ -71,9 +71,9 @@ assert(strcmp(g('Redo').Enable,'on') && strcmp(g('Input1').Value,'Events'));
 assert(strcmp(g('History').Data{1,5},'Failed') && strcmp(g('Name').Value,'TrialID'));
 push('Redo'); assert(strcmp(g('Input1').Value,'Scratch')); push('Undo');
 edit('Operator','Mutate'); edit('Mode','duration'); runStep('Timed');
-push('And'); edit('RuleColumn','Code'); edit('Comparison','in');
-fill('Members',{'1';'2'}); push('Or'); edit('Comparison','ismissing'); push('Not');
-edit('RuleColumn','Code'); edit('Comparison','eq'); edit('Threshold',3);
+push('And'); edit('RuleColumn_2','Code'); edit('Comparison_2','in');
+edit('ListInput_2','[1, 2]'); push('Or_2'); edit('Comparison_3','ismissing'); push('Not_3');
+edit('RuleColumn_3','Code'); edit('Comparison_3','eq'); edit('Threshold_3',3);
 edit('Output','Valid'); capture('nested');
 nested = string(g('Command').Value);
 runStep('Valid'); valid = view.Data;
@@ -85,7 +85,7 @@ push('Undo');
 history = g('History'); history.CellSelectionCallback(history,struct('Indices',[2 1]));
 push('Revise'); assert(strcmp(g('Input1').Value,'Timed'));
 restored = string(g('Command').Value); assert(isequal(restored(2:end),nested(2:end)));
-rule = g('Rule'); edit('Rule',rule.Items{2}); edit('Threshold',.3);
+edit('Threshold',.3);
 edit('Output','Valid'); assert(strcmp(g('Execute').Enable,'off') && strcmp(g('Redo').Enable,'on'));
 runStep('Alternative'); alt = view.Data;
 assert(height(alt)>height(valid) && strcmp(g('Redo').Enable,'off'));
@@ -139,3 +139,5 @@ disp('Units and failure atomicity passed')
         drawnow; pause(.6); exportapp(f,fullfile(folder,[file '.png']));
     end
 end
+
+
